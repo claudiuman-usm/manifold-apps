@@ -1,0 +1,184 @@
+/* The miniplayer wears the hub's look: a glass panel, amber accent, and it
+   follows the Mac's light/dark setting on its own. */
+:root {
+    --panel: rgba(255, 255, 255, .82);
+    --stroke: rgba(20, 18, 35, .12);
+    --text: #141223;
+    --text-2: #5d5a70;
+    --accent: #f59e0b;
+    --track: rgba(20, 18, 35, .14);
+    --hover: rgba(20, 18, 35, .07);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --panel: rgba(26, 24, 36, .9);
+        --stroke: rgba(255, 255, 255, .14);
+        --text: #f2f1f7;
+        --text-2: #a5a2b5;
+        --accent: #fbbf24;
+        --track: rgba(255, 255, 255, .16);
+        --hover: rgba(255, 255, 255, .1);
+    }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    color: var(--text);
+}
+
+/* The panel itself is the drag handle; controls opt out with .no-drag. */
+.mini {
+    -webkit-app-region: drag;
+    display: flex;
+    gap: 12px;
+    height: 100%;
+    padding: 12px;
+    border-radius: 18px;
+    border: 1px solid var(--stroke);
+    background: var(--panel);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    backdrop-filter: blur(22px) saturate(1.6);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, .28);
+}
+
+.no-drag { -webkit-app-region: no-drag; }
+
+.art {
+    flex: none;
+    width: 74px;
+    height: 74px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--track);
+}
+
+.art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.art img:not([src]) { visibility: hidden; }
+
+.body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2px;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.names { flex: 1; min-width: 0; }
+
+.title {
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sub {
+    font-size: 11px;
+    color: var(--text-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+button.icon {
+    flex: none;
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1;
+    cursor: default;
+}
+
+button.icon:hover { background: var(--hover); }
+button.icon:disabled { opacity: .35; }
+button.icon.play { font-size: 15px; }
+
+.controls { margin-top: 2px; }
+
+#hide { color: var(--text-2); font-size: 11px; }
+
+.stars {
+    flex: 1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 1px;
+}
+
+.star {
+    width: 19px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--track);
+    line-height: 0;
+    cursor: default;
+}
+
+.star svg { fill: currentColor; }
+
+.star.on { color: var(--accent); }
+.stars:hover .star { color: var(--text-2); }
+.stars:hover .star.on { color: var(--accent); }
+
+.scrub { gap: 7px; }
+
+.time {
+    font-size: 9.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-2);
+    flex: none;
+    min-width: 26px;
+}
+
+.time:last-child { text-align: right; }
+
+input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    height: 4px;
+    margin: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    border-radius: 999px;
+    background: var(--track);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+input[type="range"]:disabled::-webkit-slider-thumb { display: none; }

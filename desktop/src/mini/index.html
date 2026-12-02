@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'none'; img-src https://i.ytimg.com data:; style-src 'self'; script-src 'self';">
+    <title>My Music</title>
+    <link rel="stylesheet" href="mini.css">
+</head>
+<body>
+    <div class="mini" id="mini">
+        <div class="art">
+            <img id="art" alt="">
+        </div>
+
+        <div class="body">
+            <div class="row">
+                <div class="names">
+                    <div class="title" id="title">Nothing playing</div>
+                    <div class="sub" id="sub"></div>
+                </div>
+                <button class="icon no-drag" id="hide" title="Hide (the music keeps playing)" aria-label="Hide">✕</button>
+            </div>
+
+            <div class="row controls">
+                <button class="icon no-drag" id="prev" title="Previous" aria-label="Previous">⏮</button>
+                <button class="icon play no-drag" id="toggle" title="Play / pause" aria-label="Play or pause">▶</button>
+                <button class="icon no-drag" id="next" title="Next" aria-label="Next">⏭</button>
+
+                <div class="stars no-drag" id="stars" role="group" aria-label="Rating"></div>
+
+                <button class="icon no-drag" id="library" title="Open the library" aria-label="Open the library">☰</button>
+            </div>
+
+            <div class="row scrub">
+                <span class="time" id="now">0:00</span>
+                <input type="range" id="seek" class="no-drag" min="0" max="0" value="0" step="1" aria-label="Seek">
+                <span class="time muted" id="total">0:00</span>
+            </div>
+        </div>
+    </div>
+    <script src="mini.js"></script>
+</body>
+</html>

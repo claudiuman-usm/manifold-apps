@@ -11,7 +11,12 @@
      music:rated {v, rt}     a rating changed (bar stars or MusicPlayer.rate)
      music:tempo {v, tp}     a slow/fast tempo mark changed (bar buttons)
      music:noembed {v}       a video turned out not embeddable
-     music:shuffle {on}      shuffle was toggled */
+     music:shuffle {on}      shuffle was toggled
+     music:state {...}       the whole current state (track, rating, tempo,
+                             playing, position, duration) — what the desktop
+                             app draws its tray and miniplayer from
+   The desktop app drives the player back through a music:command event
+   ({action: toggle|next|prev|rate|tempo|seek|play|report, value}). */
 window.MusicPlayer = window.MusicPlayer || (() => {
     'use strict';
 
@@ -45,6 +50,30 @@ window.MusicPlayer = window.MusicPlayer || (() => {
 
     const currentRow = () => queue.find((r) => r.v === videoId);
 
+    // Where the current track is up to; also what music:state reports.
+    let position = 0, duration = 0, pendingSeek = null, lastState = 0;
+
+    /* ---------- Current state (for the desktop app) ---------- */
+    function snapshot() {
+        const row = currentRow();
+        return {
+            videoId,
+            listId,
+            active: videoId !== null || listId !== null,
+            title: $('player-title').textContent || '',
+            sub: $('player-sub').textContent || '',
+            rating: row ? (row.rt || 0) : 0,
+            tempo: row ? (row.tp || null) : null,
+            playing,
+            position,
+            duration,
+        };
+    }
+    function emitState() {
+        lastState = Date.now();
+        emit('music:state', snapshot());
+    }
+
     /* ---------- YouTube iframe ---------- */
     function loadYtApi() {
         if (window.YT && window.YT.Player) { initPlayer(); return; }
@@ -67,6 +96,7 @@ window.MusicPlayer = window.MusicPlayer || (() => {
                 onStateChange: (e) => {
                     playing = e.data === YT.PlayerState.PLAYING;
                     $('pl-toggle').textContent = playing ? '⏸' : '▶';
+                    emitState();
                     if (e.data === YT.PlayerState.ENDED && videoId) advance(1);
                 },
                 onError: (e) => {
@@ -188,6 +218,7 @@ window.MusicPlayer = window.MusicPlayer || (() => {
 
     /* ---------- Tempo mark (slow / fast, docked-player buttons) ---------- */
     function refreshTempo() {
+        emitState();
         const row = currentRow();
         $('player-tempo').classList.toggle('hidden', !row);
         $('pl-goto').classList.toggle('hidden', !row);
@@ -240,6 +271,8 @@ window.MusicPlayer = window.MusicPlayer || (() => {
         seek.style.background = `linear-gradient(90deg, var(--accent) ${p}%, var(--panel-2) ${p}%)`;
     }
     function resetScrub() {
+        position = 0;
+        duration = 0;
         seek.value = 0;
         seek.max = 0;
         $('time-now').textContent = $('time-total').textContent = '0:00';
@@ -250,11 +283,14 @@ window.MusicPlayer = window.MusicPlayer || (() => {
         $('time-now').textContent = fmtTime(+seek.value);
         updateSeekFill();
     });
-    seek.addEventListener('change', () => {
-        // Command the iframe directly (getDuration/getCurrentTime polling is
-        // unreliable across YT API versions; the postMessage command API is not).
+    // Command the iframe directly (getDuration/getCurrentTime polling is
+    // unreliable across YT API versions; the postMessage command API is not).
+    function seekTo(seconds) {
         const f = bar.querySelector('iframe');
-        if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [+seek.value, true] }), '*');
+        if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [seconds, true] }), '*');
+    }
+    seek.addEventListener('change', () => {
+        seekTo(+seek.value);
         seeking = false;
     });
     // Drive the bar from the player's own infoDelivery messages (they carry
@@ -266,13 +302,20 @@ window.MusicPlayer = window.MusicPlayer || (() => {
         if (!info || seeking) return;
         if (info.duration > 0 && +seek.max !== Math.floor(info.duration)) {
             seek.max = Math.floor(info.duration);
+            duration = info.duration;
             $('time-total').textContent = fmtTime(info.duration);
+            // A manifold-music:// hand-over knows the second to resume at, but
+            // can only act on it once the track has a length.
+            if (pendingSeek) { seekTo(pendingSeek); pendingSeek = null; }
         }
         if (typeof info.currentTime === 'number') {
+            position = info.currentTime;
             seek.value = Math.floor(info.currentTime);
             $('time-now').textContent = fmtTime(info.currentTime);
             updateSeekFill();
             maybeCountPlay(info.currentTime, info.duration);
+            // ~4 of these arrive a second; the desktop app needs one.
+            if (Date.now() - lastState > 900) emitState();
         }
     });
 
@@ -397,8 +440,33 @@ window.MusicPlayer = window.MusicPlayer || (() => {
         });
     }
 
+    /* ---------- Commands from the desktop app (tray, miniplayer, media keys) ---------- */
+    document.addEventListener('music:command', (e) => {
+        const { action, value } = e.detail || {};
+        const row = currentRow();
+        switch (action) {
+            case 'toggle':
+                // Nothing loaded yet: the first press starts the library.
+                if (videoId === null && listId === null) playAll();
+                else $('pl-toggle').click();
+                break;
+            case 'next': advance(1); break;
+            case 'prev': advance(-1); break;
+            case 'rate': if (row) rate(row, value).catch(() => {}); break;
+            case 'tempo': if (row) setTempo(row, value).catch(() => {}); break;
+            case 'seek': seekTo(value); break;
+            case 'play':
+                if (value && value.videoId) {
+                    pendingSeek = value.seconds || null;
+                    play(value.videoId);
+                }
+                break;
+        }
+        emitState();
+    });
+
     return {
-        setQueue, play, playAll, playList, rate, advance, setShuffle, visit,
+        setQueue, play, playAll, playList, rate, advance, setShuffle, visit, snapshot,
         toggleShuffle: () => setShuffle(!shuffle),
         get videoId() { return videoId; },
         get shuffle() { return shuffle; },

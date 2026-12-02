@@ -1,0 +1,6 @@
+node_modules/
+dist/
+
+# Drawn by "npm run icons" (tools/make-icons.php) — no binaries in git.
+src/assets/*.png
+build/icon.png

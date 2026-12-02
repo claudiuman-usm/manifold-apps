@@ -27,6 +27,7 @@
         <span class="orb orb-3"></span>
     </div>
 
+    @unless ($desktopApp ?? false)
     <header class="topbar">
         <div class="topbar-inner">
             <a href="{{ route('dashboard') }}" class="brand">
@@ -56,6 +57,7 @@
             </nav>
         </div>
     </header>
+    @endunless
 
     <main class="content">
         @if (session('status'))

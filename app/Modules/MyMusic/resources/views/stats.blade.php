@@ -14,8 +14,10 @@
          data-pjax navigation; the docked player below it survives. --}}
     <div id="music-page">
     <div class="crumbs">
+        @unless ($desktopApp ?? false)
         <a href="{{ route('dashboard') }}">{{ __('hub.nav.dashboard') }}</a>
         <span class="sep">/</span>
+        @endunless
         <a href="{{ route('music.index') }}" data-pjax>{{ __('music::messages.title') }}</a>
         <span class="sep">/</span>
         <span>{{ __('music::messages.stats.heading') }}</span>

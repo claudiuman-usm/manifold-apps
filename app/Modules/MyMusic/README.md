@@ -75,6 +75,21 @@ the previous page's document-level listeners (`window.musicPageAbort`).
 Leaving the module (e.g. to the dashboard) is a normal full navigation and
 stops playback.
 
+## The Mac app
+
+`desktop/` (top of the repo) is an Electron app that loads these same pages in
+a window of its own: menu-bar controls, notifications and an always-on-top
+miniplayer, playing through this very iframe. Two things here serve it:
+
+- `music-player.js` emits **`music:state`** (track, rating, tempo, playing,
+  position, duration) and listens for **`music:command`**
+  (`toggle｜next｜prev｜rate｜tempo｜seek｜play｜report`). That pair is the whole
+  contract — the app reads no markup, so these two must keep working.
+- The app says who it is in its user agent; `$desktopApp` (shared by
+  `AppServiceProvider`) then drops the hub header, the Dashboard crumb and the
+  **Open in the app** button, which is what sends `manifold-music://` links the
+  other way.
+
 ## Play tracking, ratings & stats
 
 Playing a track past ~30s (or half of a short one) records a **play** — the

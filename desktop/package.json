@@ -1,0 +1,55 @@
+{
+  "name": "manifold-my-music",
+  "productName": "My Music",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Desktop player for the Manifold Apps music library",
+  "author": "Manifold",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "icons": "php tools/make-icons.php",
+    "dist": "npm run icons && electron-builder --mac"
+  },
+  "build": {
+    "appId": "ro.manifold.music",
+    "productName": "My Music",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "identity": null,
+      "extendInfo": {
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLName": "Manifold My Music",
+            "CFBundleURLSchemes": [
+              "manifold-music"
+            ]
+          }
+        ]
+      }
+    },
+    "dmg": {
+      "title": "My Music"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -6,11 +6,13 @@
     {{-- Everything inside #music-page is swapped by music-player.js on
          data-pjax navigation; the docked player below it survives. --}}
     <div id="music-page">
+    @unless ($desktopApp ?? false)
     <div class="crumbs">
         <a href="{{ route('dashboard') }}">{{ __('hub.nav.dashboard') }}</a>
         <span class="sep">/</span>
         <span>{{ __('music::messages.title') }}</span>
     </div>
+    @endunless
 
     <div class="row-between page-head">
         <div>
@@ -51,6 +53,13 @@
                         <button type="button" id="create-playlist" class="btn btn-ghost">＋ {{ __('music::messages.playlists.create') }}</button>
                         <a href="{{ route('music.playlists.index') }}" data-pjax class="btn btn-ghost">{{ __('music::messages.playlists.view_all') }}</a>
                         <a href="{{ route('music.stats') }}" data-pjax class="btn btn-ghost">{{ __('music::messages.stats.nav') }}</a>
+                        @if ($desktopApp ?? false)
+                            {{-- Inside the Mac app: bring its miniplayer up. --}}
+                            <button type="button" id="open-mini" class="btn btn-ghost">{{ __('music::messages.library.miniplayer') }}</button>
+                        @else
+                            {{-- Hands the current song and position to the Mac app (desktop/). --}}
+                            <button type="button" id="open-in-app" class="btn btn-ghost">{{ __('music::messages.library.open_in_app') }}</button>
+                        @endif
                     </div>
                 </div>
 
@@ -461,6 +470,22 @@
 
     /* ---------- Player wiring (the docked player itself lives in music-player.js) ---------- */
     $('play-all').addEventListener('click', () => MP.playAll());
+
+    // Open in the app: carry the song and the second it is at over to the Mac
+    // app, then stop this tab so it is not playing twice. A Mac without the
+    // app installed simply does nothing here — the browser has no way to tell.
+    // Inside the Mac app: ask the shell for its miniplayer (desktop/src/preload.js).
+    $('open-mini')?.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('music:app', { detail: { action: 'mini' } }));
+    });
+
+    $('open-in-app')?.addEventListener('click', () => {
+        const now = MP.snapshot();
+        location.href = now.videoId
+            ? `manifold-music://play/${encodeURIComponent(now.videoId)}?t=${Math.floor(now.position || 0)}`
+            : 'manifold-music://open';
+        if (now.playing) document.dispatchEvent(new CustomEvent('music:command', { detail: { action: 'toggle' } }));
+    });
 
     const refreshShuffleBtn = () => {
         $('shuffle-btn').classList.toggle('btn-primary', MP.shuffle);

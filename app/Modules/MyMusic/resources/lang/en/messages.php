@@ -45,6 +45,8 @@ return [
         'year_to' => 'to',
         'status' => 'Status',
         'all_statuses' => 'All statuses',
+        'miniplayer' => 'Miniplayer',
+        'open_in_app' => 'Open in the app',
         'play_all' => 'Play all',
         'shuffle' => 'Shuffle',
         'count' => ':shown tracks match your filters, out of :total liked videos.',

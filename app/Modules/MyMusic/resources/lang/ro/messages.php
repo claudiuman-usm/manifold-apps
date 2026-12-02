@@ -45,6 +45,8 @@ return [
         'year_to' => 'până în',
         'status' => 'Stare',
         'all_statuses' => 'Toate stările',
+        'miniplayer' => 'Miniplayer',
+        'open_in_app' => 'Deschide în aplicație',
         'play_all' => 'Redă tot',
         'shuffle' => 'Amestecă',
         'count' => ':shown piese trec de filtre, din :total videouri Liked.',

@@ -37,6 +37,40 @@ class MyMusicTest extends TestCase
         ]);
     }
 
+    /*
+     * The Mac app in desktop/ loads these same pages, saying who it is in its
+     * user agent. Inside it the hub's chrome and the "Open in the app" button
+     * have nothing to do, so they are left out.
+     */
+    public function test_the_desktop_app_gets_the_music_page_without_the_hub_chrome(): void
+    {
+        $this->connect();
+        $app = ['User-Agent' => 'Mozilla/5.0 (Macintosh) Chrome/140 Electron/40 ManifoldMyMusic/1.0.0'];
+
+        $browser = $this->actingAs($this->user)->get(route('music.index'))->assertOk();
+        $browser->assertSee('class="topbar"', false);
+        $browser->assertSee(__('hub.nav.sign_out'));
+        // The button itself, not its handler script, which is always there.
+        $browser->assertSee('id="open-in-app"', false);
+        $browser->assertDontSee('id="open-mini"', false);
+
+        $desktop = $this->actingAs($this->user)->withHeaders($app)->get(route('music.index'))->assertOk();
+        $desktop->assertDontSee('class="topbar"', false);
+        $desktop->assertDontSee(__('hub.nav.sign_out'));
+        $desktop->assertDontSee('id="open-in-app"', false);
+        // ...and gets a button for the app's own miniplayer instead.
+        $desktop->assertSee('id="open-mini"', false);
+        // The library itself is untouched.
+        $desktop->assertSee(__('music::messages.library.play_all'));
+
+        // Playlists and Stats keep their own trail back to the library.
+        foreach (['music.playlists.index', 'music.stats'] as $route) {
+            $page = $this->actingAs($this->user)->withHeaders($app)->get(route($route))->assertOk();
+            $page->assertDontSee(__('hub.nav.dashboard'));
+            $page->assertSee(__('music::messages.title'));
+        }
+    }
+
     public function test_guest_is_redirected_to_login(): void
     {
         $this->get(route('music.index'))->assertRedirect(route('login'));

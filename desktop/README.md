@@ -1,0 +1,113 @@
+# My Music — desktop app (macOS)
+
+A menu-bar app around the web player at `apps.manifold.ro/music`: notifications
+with the current song, controls in the menu bar, and an always-on-top
+miniplayer. Built with Electron; lives here, outside the Laravel app, and is
+never deployed to the server.
+
+## What it does
+
+- **Main window** — the whole library (Library, Playlists, Stats), the same
+  pages as the website but without the hub's header, sign-out bar or
+  breadcrumbs. A normal app: Dock icon, ⌘-Tab, its own menu bar.
+- **Menu bar** — a note icon. Its menu shows the current song and offers
+  play/pause, previous, next, a 1–3 star rating, the SLOW / FAST mark,
+  show/hide the miniplayer, open the library, and the settings below.
+- **Miniplayer** — a small always-on-top panel: artwork, artist and title,
+  transport, stars and a scrub bar. Drag it anywhere; it follows you between
+  spaces and over full-screen apps. Five ways to open it: the **Miniplayer**
+  button on the library page, **Window → Miniplayer**, the Dock icon's
+  right-click menu, the menu-bar icon, or ⌘⌥M.
+- **Notifications** — one per song, only when you are looking at something
+  else. Clicking one brings the miniplayer up.
+- **Media keys** — the Mac's play/pause, next and previous keys.
+- **Hotkey** — ⌘⌥M shows or hides the miniplayer (two other combinations are
+  offered under Settings in the menu).
+- **Starts with the Mac**, on by default; turn it off under Settings in the
+  menu-bar menu.
+- Closing the main window keeps the music playing; **Quit** ends it.
+
+## How it fits together
+
+The audio is the **same YouTube iframe the website uses** — this app plays
+nothing itself and downloads nothing. It loads the real site in a window and
+wraps native things around it:
+
+```
+web player (public/js/music-player.js)
+      │  music:state  (track, rating, tempo, playing, position, duration)
+      ▼
+src/preload.js  ── IPC ──▶  src/main.js  ──▶  tray · notifications · miniplayer
+      ▲                                            │
+      └── music:command (toggle/next/prev/rate/tempo/seek/play) ◀──┘
+```
+
+The preload runs in an isolated world and never touches the page's JavaScript:
+the two sides talk through DOM events, which both worlds share. That contract
+(`music:state` out, `music:command` in) is the only thing the app depends on —
+not the page's markup.
+
+The window keeps playing while hidden (`backgroundThrottling: false`, plus a
+power-save blocker while something is playing).
+
+### App mode on the hub side
+
+The app appends `ManifoldMyMusic/<version>` to its user agent. A view composer
+in `app/Providers/AppServiceProvider.php` turns that into `$desktopApp`, and
+the views leave out the hub header, the Dashboard crumb and the "Open in the
+app" button. A user agent (rather than `?app=1`) because the music pages
+navigate with pjax links that would all have to carry the parameter.
+
+### Opening the app from a browser
+
+The app registers the `manifold-music://` scheme. The library page in a browser
+has an **Open in the app** button that goes to
+`manifold-music://play/<videoId>?t=<seconds>`: the app opens at that song and
+second, shows the miniplayer, and the browser tab pauses so nothing plays
+twice. With nothing playing it opens `manifold-music://open`.
+
+A browser cannot tell whether the app is installed, so **on a Mac without it
+the button does nothing at all** — no error, no message. That was a deliberate
+choice (no hint under the button).
+
+## Running it while developing
+
+```bash
+cd desktop
+npm install
+npm run icons                             # draws the tray and app icons once
+MM_SITE=http://127.0.0.1:8018 npm start   # omit MM_SITE to use the live site
+```
+
+`MM_SITE` is the only setting; everything else lives in the menu. Add
+`--remote-debugging-port=9222` to inspect the windows from Chrome DevTools.
+
+## Building the .dmg
+
+```bash
+cd desktop
+npm run dist
+```
+
+Writes `dist/My Music-<version>-universal.dmg` (Intel and Apple Silicon in one
+file). `npm run icons` regenerates `src/assets/trayTemplate*.png` and
+`build/icon.png` with PHP GD — the same trick the hub uses for its touch icons,
+so no binary assets are committed.
+
+The build is **unsigned**: the first time you open it on a Mac, right-click the
+app → **Open** → **Open anyway**. After that it behaves normally, including
+starting at login. A paid Apple Developer ID (€99/year) would remove that step
+and allow automatic updates.
+
+## Good to know
+
+- **Staying signed in.** The app keeps its own cookie jar, but the hub's
+  session is short. Tick **Remember me** when it asks you to sign in, or it
+  will ask again every couple of hours.
+- **Media keys** can be claimed by Apple Music. If they are, the hotkey and the
+  menu work as usual.
+- Videos that cannot be embedded are skipped here exactly as on the web.
+- **The app needs hub v1.15.0 or newer on the server.** Against an older one
+  it still plays, but the miniplayer stays empty, no notifications appear and
+  the hub's header shows inside the window — all three come from `music:state`
+  and the user-agent check, which live in the website.

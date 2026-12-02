@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The displayed version lives in `config/app.php` (`version`) and is shown in the app footer.
 
+## [1.15.0] - 2026-12-02
+
+### Added
+- **My Music as a Mac app** (`desktop/`, built with Electron — see its README). A normal Mac app (Dock icon, own menu bar) with menu-bar controls too: the whole library in a window without the hub's chrome, an always-on-top miniplayer (artwork, title, transport, stars, scrub bar), a notification for each song when you are looking at something else, menu-bar controls for play/pause, previous, next, star rating and the SLOW / FAST mark, the Mac's media keys, a ⌘⌥M hotkey for the miniplayer, and start-with-the-Mac. It plays through the same YouTube iframe the website uses — no second audio engine, nothing downloaded.
+- Inside the app, a **Miniplayer** button sits where the browser shows "Open in the app" — one more way to bring the miniplayer up, alongside the Dock icon's menu, the Window menu, the menu-bar icon and ⌘⌥M.
+- **Open in the app** button on the library page in a browser: hands the current song and the second it is at to the Mac app (`manifold-music://play/<id>?t=<s>`) and pauses the tab so nothing plays twice. On a Mac without the app installed, clicking it does nothing — a browser cannot tell whether it is there.
+- The web player now emits a `music:state` event (track, rating, tempo, playing, position, duration) and accepts a `music:command` event (toggle, next, prev, rate, tempo, seek, play). That pair is the whole contract between the website and the Mac app; the website itself behaves exactly as before.
+
+### Changed
+- Pages recognise the Mac app by its user agent (`$desktopApp`) and leave out the hub header, the Dashboard crumb and the "Open in the app" button inside it.
+
 ## [1.14.1] - 2026-11-15
 
 ### Fixed
