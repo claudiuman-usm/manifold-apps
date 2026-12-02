@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The displayed version lives in `config/app.php` (`version`) and is shown in the app footer.
 
+## [1.15.3] - 2026-12-02
+
+Mac app only (**My Music 1.3.1**) — nothing to deploy.
+
+### Fixed
+- **Opening the miniplayer made the Dock icon disappear**, and with the
+  menu-bar item parked there was then no way to quit the app short of Activity
+  Monitor. Making the panel float over full-screen windows was switching the
+  app to an accessory process; it now keeps its Dock icon
+  (`skipTransformProcessType`).
+- **"Open in the app" could open a different app entirely** — DaVinci
+  Resolve's bundled Electron, in one case. Running the app from source claimed
+  `manifold-music://` for the stock Electron binary (bundle id
+  `com.github.Electron`), which macOS then resolved to someone else's copy.
+  Only the installed app claims the scheme now.
+
+### Added
+- Right-clicking the miniplayer offers the library, hiding the panel, and
+  Quit — a way out that does not depend on the Dock or the main window.
+
 ## [1.15.2] - 2026-12-02
 
 Mac app only (**My Music 1.3.0**) — the website is unchanged again, so there

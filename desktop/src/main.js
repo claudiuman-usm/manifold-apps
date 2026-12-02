@@ -118,8 +118,12 @@ function createMiniWindow() {
         },
     });
     // Stays above other apps' windows, and follows you onto other spaces.
+    // skipTransformProcessType matters: without it Electron switches the app
+    // to an accessory process to float over full-screen windows, which takes
+    // the Dock icon away — and with the menu bar parked there would then be
+    // no way left to quit.
     miniWindow.setAlwaysOnTop(true, 'floating');
-    miniWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    miniWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     miniWindow.loadFile(path.join(__dirname, 'mini', 'index.html'));
     miniWindow.on('close', (e) => {
         if (quitting) return;
@@ -127,6 +131,18 @@ function createMiniWindow() {
         miniWindow.hide();
     });
     miniWindow.webContents.once('did-finish-load', () => pushState());
+
+    // Right-click the panel: somewhere to go, and a way to quit, without
+    // needing the main window or the Dock.
+    miniWindow.webContents.on('context-menu', () => {
+        Menu.buildFromTemplate([
+            { label: 'Open library', click: showMain },
+            { label: 'Hide miniplayer', click: () => { miniWindow.hide(); refreshMenus(true); } },
+            { type: 'separator' },
+            { label: 'Quit My Music', click: () => { quitting = true; app.quit(); } },
+        ]).popup({ window: miniWindow });
+    });
+
     return miniWindow;
 }
 
@@ -138,6 +154,7 @@ function toggleMini() {
         return;
     }
     miniWindow.showInactive();
+    if (app.dock && !app.dock.isVisible()) app.dock.show(); // belt and braces
     command('report'); // the page answers with a fresh music:state
     refreshMenus(true);
     pushState();
@@ -441,7 +458,14 @@ app.whenReady().then(() => {
     app.userAgentFallback = `${app.userAgentFallback} ManifoldMyMusic/${app.getVersion()}`;
     process.env.MM_VERSION = app.getVersion();
 
-    app.setAsDefaultProtocolClient('manifold-music');
+    /*
+     * Only the installed app claims the scheme. Running this from source uses
+     * the stock Electron binary, whose bundle id is com.github.Electron —
+     * claiming it from there hands manifold-music:// links to whichever copy
+     * of Electron macOS finds first, which may belong to another app
+     * entirely (DaVinci Resolve ships one).
+     */
+    if (app.isPackaged) app.setAsDefaultProtocolClient('manifold-music');
     refreshMenus(true);
 
     // First run: start with the Mac, as agreed when this was scoped.

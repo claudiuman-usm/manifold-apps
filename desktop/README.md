@@ -19,7 +19,8 @@ never deployed to the server.
   item of its own (see *Menu-bar item* below).
 - **Miniplayer** — a small always-on-top panel: artwork, artist and title,
   transport, stars and a scrub bar. Drag it anywhere; it follows you between
-  spaces and over full-screen apps. Four ways to open it: the **Miniplayer**
+  spaces and over full-screen apps. Right-click it for the library, hiding it
+  and Quit. Four ways to open it: the **Miniplayer**
   button on the library page, **Window → Miniplayer**, the Dock icon's
   right-click menu, or ⌘⌥M.
 - **Notifications** — one per song, only when you are looking at something
@@ -78,7 +79,16 @@ navigate with pjax links that would all have to carry the parameter.
 
 ### Opening the app from a browser
 
-The app registers the `manifold-music://` scheme. The library page in a browser
+The installed app registers the `manifold-music://` scheme — only the
+installed one: running from source uses the stock Electron binary, whose
+bundle id is `com.github.Electron`, and claiming the scheme from there sends
+the links to whichever copy of Electron macOS finds first (DaVinci Resolve
+ships one). If links ever open the wrong app, re-register this one:
+
+```bash
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "/Applications/My Music.app"
+```
+ The library page in a browser
 has an **Open in the app** button that goes to
 `manifold-music://play/<videoId>?t=<seconds>`: the app opens at that song and
 second, shows the miniplayer, and the browser tab pauses so nothing plays
