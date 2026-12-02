@@ -181,16 +181,20 @@ async function maybeNotify() {
     notifiedVideo = state.videoId;
     if (!Notification.isSupported()) return;
 
-    const note = new Notification({
-        title: state.title || 'My Music',
-        body: state.sub || '',
-        icon: await thumbnail(state.videoId),
-        silent: true,
-    });
-    note.on('click', () => {
-        if (!miniWindow || !miniWindow.isVisible()) toggleMini();
-    });
-    note.show();
+    try {
+        const note = new Notification({
+            title: state.title || 'My Music',
+            body: state.sub || '',
+            icon: await thumbnail(state.videoId),
+            silent: true,
+        });
+        note.on('click', () => {
+            if (!miniWindow || !miniWindow.isVisible()) toggleMini();
+        });
+        note.show();
+    } catch (err) {
+        console.error('notification failed', err);
+    }
 }
 
 /** Notifications want a file, so the YouTube thumbnail is cached in /tmp. */
@@ -217,8 +221,11 @@ function trayIcon() {
 
 function buildTray() {
     if (!tray) {
-        tray = new Tray(trayIcon());
+        const icon = trayIcon();
+        tray = new Tray(icon);
         tray.setToolTip('My Music');
+        // An invisible menu-bar item is worse than an ugly one.
+        if (icon.isEmpty()) tray.setTitle('♪');
     }
     const settings = readSettings();
     const playing = state.playing;

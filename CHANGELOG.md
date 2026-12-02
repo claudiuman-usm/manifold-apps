@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The displayed version lives in `config/app.php` (`version`) and is shown in the app footer.
 
+## [1.15.1] - 2026-12-02
+
+Mac app only (**My Music 1.2.0**) — the website is unchanged, so there is
+nothing to deploy for this one.
+
+### Fixed
+- **Notifications never asked for permission and never appeared.** The packaged
+  app carried the signature baked into the Electron binary, whose identifier is
+  literally `Electron`, so macOS could not tell it apart from any other
+  unsigned Electron app and never registered it with Notification Center. The
+  build now gives it an ad-hoc signature of its own (`ro.manifold.music`,
+  `tools/after-pack.js`) — still free, still unsigned as far as Gatekeeper is
+  concerned. The same confused identity may be why its menu-bar icon had
+  nowhere to live.
+- A notification that fails no longer interrupts the rest of the app, and a
+  menu-bar icon that somehow fails to load falls back to a ♪ rather than
+  nothing at all.
+
+### Changed
+- The app icon is now **My Music's own pink gradient** (the module's three
+  favicon stops) instead of the hub's amber.
+
 ## [1.15.0] - 2026-12-02
 
 ### Added

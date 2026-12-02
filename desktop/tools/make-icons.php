@@ -66,13 +66,14 @@ foreach ([16 => 'trayTemplate.png', 32 => 'trayTemplate@2x.png'] as $size => $na
     save(shrink($big, $size * SS, $size), __DIR__.'/../src/assets/'.$name);
 }
 
-// ---- app icon: the hub's amber diagonal gradient, white note on top.
+// ---- app icon: My Music's own pink gradient (the same three stops as the
+// module's favicon in resources/views/partials/favicon.blade.php), white note.
 $size = 1024;
 $icon = canvas($size);
 imagealphablending($icon, true);
-$from = [252, 211, 77];
-$mid = [245, 158, 11];
-$to = [234, 115, 23];
+$from = [249, 168, 212];  // #f9a8d4
+$mid = [236, 72, 153];    // #ec4899
+$to = [192, 132, 252];    // #c084fc
 $lerp = fn (array $a, array $b, float $t): array => [
     (int) round($a[0] + ($b[0] - $a[0]) * $t),
     (int) round($a[1] + ($b[1] - $a[1]) * $t),

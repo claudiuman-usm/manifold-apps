@@ -1,7 +1,7 @@
 {
   "name": "manifold-my-music",
   "productName": "My Music",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Desktop player for the Manifold Apps music library",
   "author": "Manifold",
@@ -18,6 +18,7 @@
       "output": "dist",
       "buildResources": "build"
     },
+    "afterPack": "./tools/after-pack.js",
     "files": [
       "src/**/*",
       "package.json"

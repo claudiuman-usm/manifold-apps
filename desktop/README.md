@@ -94,16 +94,24 @@ file). `npm run icons` regenerates `src/assets/trayTemplate*.png` and
 `build/icon.png` with PHP GD — the same trick the hub uses for its touch icons,
 so no binary assets are committed.
 
-The build is **unsigned**: the first time you open it on a Mac, right-click the
-app → **Open** → **Open anyway**. After that it behaves normally, including
-starting at login. A paid Apple Developer ID (€99/year) would remove that step
-and allow automatic updates.
+The build is **ad-hoc signed** (`tools/after-pack.js`): free, so Gatekeeper
+still asks the first time — right-click the app → **Open** → **Open anyway** —
+but the app carries its own identifier, `ro.manifold.music`. That part matters:
+with the identifier the prebuilt Electron binary ships with (literally
+`Electron`), macOS cannot tell the app apart from any other unsigned Electron
+app, and Notification Center never registers it — no permission prompt and no
+banners, ever. A paid Apple Developer ID (€99/year) would remove the Gatekeeper
+step and allow automatic updates.
 
 ## Good to know
 
 - **Staying signed in.** The app keeps its own cookie jar, but the hub's
   session is short. Tick **Remember me** when it asks you to sign in, or it
   will ask again every couple of hours.
+- **Notifications** need macOS's permission, which it asks for the first time
+  one is posted — and only when the app is *not* the window in front, since
+  that is the only time it notifies. If nothing ever appears, look under
+  System Settings → Notifications → My Music.
 - **Media keys** can be claimed by Apple Music. If they are, the hotkey and the
   menu work as usual.
 - Videos that cannot be embedded are skipped here exactly as on the web.
