@@ -4,3 +4,6 @@ dist/
 # Drawn by "npm run icons" (tools/make-icons.php) — no binaries in git.
 src/assets/*.png
 build/icon.png
+
+# A stray copy turns up here when the icons are rebuilt; the real ones live in src/assets.
+/trayTemplate*.png
