@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The displayed version lives in `config/app.php` (`version`) and is shown in the app footer.
 
+## [1.15.2] - 2026-12-02
+
+Mac app only (**My Music 1.3.0**) — the website is unchanged again, so there
+is nothing to deploy.
+
+### Changed
+- **The menu-bar item is parked.** macOS's own Now Playing control already
+  shows the track and drives it, and on a crowded menu bar the icon was never
+  findable. Its menu moved into the app: **Playback** now carries the rating
+  and the SLOW / FAST mark beside the transport, **Window** opens the library
+  and the miniplayer, and a **Settings** menu holds start-at-login and the
+  hotkey. The code is still there — `{"tray": true}` in the app's
+  `settings.json` brings the icon back.
+- **The app icon is the module's own mark**: the rounded pink square the
+  website uses as its My Music favicon, with nothing on top of it.
+- The menus are rebuilt only when something they show actually changes, rather
+  than on every position tick.
+
 ## [1.15.1] - 2026-12-02
 
 Mac app only (**My Music 1.2.0**) — the website is unchanged, so there is

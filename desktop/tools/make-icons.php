@@ -66,35 +66,50 @@ foreach ([16 => 'trayTemplate.png', 32 => 'trayTemplate@2x.png'] as $size => $na
     save(shrink($big, $size * SS, $size), __DIR__.'/../src/assets/'.$name);
 }
 
-// ---- app icon: My Music's own pink gradient (the same three stops as the
-// module's favicon in resources/views/partials/favicon.blade.php), white note.
-$size = 1024;
-$icon = canvas($size);
-imagealphablending($icon, true);
-$from = [249, 168, 212];  // #f9a8d4
-$mid = [236, 72, 153];    // #ec4899
-$to = [192, 132, 252];    // #c084fc
+// ---- app icon: the hub's own mark for My Music, exactly as the website
+// draws its favicon (resources/views/partials/favicon.blade.php): a rounded
+// square filled with the module's three pink stops, nothing on top.
+// Proportions from that SVG: inset 3/32, corner radius 8/26, stops at 0/.55/1.
+const STOPS = [[249, 168, 212], [236, 72, 153], [192, 132, 252]];
+const INSET = 3 / 32;
+const RADIUS = 8 / 26;
+
 $lerp = fn (array $a, array $b, float $t): array => [
     (int) round($a[0] + ($b[0] - $a[0]) * $t),
     (int) round($a[1] + ($b[1] - $a[1]) * $t),
     (int) round($a[2] + ($b[2] - $a[2]) * $t),
 ];
-$span = 2 * ($size - 1);
-for ($y = 0; $y < $size; $y++) {
-    for ($x = 0; $x < $size; $x++) {
-        $t = ($x + $y) / $span;
-        [$r, $g, $b] = $t < 0.5 ? $lerp($from, $mid, $t / 0.5) : $lerp($mid, $to, ($t - 0.5) / 0.5);
-        imagesetpixel($icon, $x, $y, ($r << 16) | ($g << 8) | $b);
+
+/** The gradient runs corner to corner across the square, as in the SVG. */
+$stopAt = function (float $t) use ($lerp): array {
+    return $t < 0.55
+        ? $lerp(STOPS[0], STOPS[1], $t / 0.55)
+        : $lerp(STOPS[1], STOPS[2], ($t - 0.55) / 0.45);
+};
+
+$size = 1024;
+$big = $size * 2; // drawn double, then shrunk, so the corners come out smooth
+$img = canvas($big);
+imagealphablending($img, false);
+
+$inset = $big * INSET;
+$side = $big - 2 * $inset;
+$r = $side * RADIUS;
+$lo = $inset + $r;
+$hi = $inset + $side - $r;
+
+for ($y = 0; $y < $big; $y++) {
+    for ($x = 0; $x < $big; $x++) {
+        // Inside the rounded square? The corners are quarter circles.
+        $cx = min(max($x + 0.5, $lo), $hi);
+        $cy = min(max($y + 0.5, $lo), $hi);
+        if (($x + 0.5 - $cx) ** 2 + ($y + 0.5 - $cy) ** 2 > $r * $r) {
+            continue;
+        }
+        $t = (($x - $inset) + ($y - $inset)) / (2 * $side);
+        [$cr, $cg, $cb] = $stopAt(max(0.0, min(1.0, $t)));
+        imagesetpixel($img, $x, $y, ($cr << 16) | ($cg << 8) | $cb);
     }
 }
 
-// The glyph is drawn big, then dropped in at 72% so the icon keeps the margin
-// every other app icon on the Dock has.
-$inset = (int) round($size * 0.14);
-$glyph = canvas($size * 2);
-note($glyph, $size * 2, [255, 255, 255]);
-$flat = shrink($glyph, $size * 2, $size - 2 * $inset);
-imagealphablending($icon, true);
-imagecopy($icon, $flat, $inset, $inset, 0, 0, $size - 2 * $inset, $size - 2 * $inset);
-imagedestroy($flat);
-save($icon, __DIR__.'/../build/icon.png');
+save(shrink($img, $big, $size), __DIR__.'/../build/icon.png');

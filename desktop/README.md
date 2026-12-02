@@ -10,22 +10,40 @@ never deployed to the server.
 - **Main window** — the whole library (Library, Playlists, Stats), the same
   pages as the website but without the hub's header, sign-out bar or
   breadcrumbs. A normal app: Dock icon, ⌘-Tab, its own menu bar.
-- **Menu bar** — a note icon. Its menu shows the current song and offers
-  play/pause, previous, next, a 1–3 star rating, the SLOW / FAST mark,
-  show/hide the miniplayer, open the library, and the settings below.
+- **Menus** — **Playback** has play/pause, next, previous, the 1–3 star rating
+  and the SLOW / FAST mark for the current song; **Window** opens the library
+  and the miniplayer; **Settings** holds start-at-login and the hotkey. The
+  Dock icon's own menu (right-click it) repeats the transport and both windows.
+- **macOS Now Playing** shows the track and controls it on its own — the
+  website's player registers with it. That is why this app has no menu-bar
+  item of its own (see *Menu-bar item* below).
 - **Miniplayer** — a small always-on-top panel: artwork, artist and title,
   transport, stars and a scrub bar. Drag it anywhere; it follows you between
-  spaces and over full-screen apps. Five ways to open it: the **Miniplayer**
+  spaces and over full-screen apps. Four ways to open it: the **Miniplayer**
   button on the library page, **Window → Miniplayer**, the Dock icon's
-  right-click menu, the menu-bar icon, or ⌘⌥M.
+  right-click menu, or ⌘⌥M.
 - **Notifications** — one per song, only when you are looking at something
   else. Clicking one brings the miniplayer up.
 - **Media keys** — the Mac's play/pause, next and previous keys.
 - **Hotkey** — ⌘⌥M shows or hides the miniplayer (two other combinations are
   offered under Settings in the menu).
-- **Starts with the Mac**, on by default; turn it off under Settings in the
-  menu-bar menu.
+- **Starts with the Mac**, on by default; turn it off under **Settings**.
 - Closing the main window keeps the music playing; **Quit** ends it.
+
+## Menu-bar item (parked)
+
+There is no icon in the menu bar. macOS's own Now Playing control already
+shows the track and drives it, and on a crowded menu bar the icon was never
+findable, so it earned nothing. The code is still here and still built — to
+bring it back, put
+
+```json
+{"tray": true}
+```
+
+into `~/Library/Application Support/My Music/settings.json` and restart the
+app. It returns with the same items as the Playback, Window and Settings
+menus, plus the current song at the top.
 
 ## How it fits together
 
@@ -90,9 +108,12 @@ npm run dist
 ```
 
 Writes `dist/My Music-<version>-universal.dmg` (Intel and Apple Silicon in one
-file). `npm run icons` regenerates `src/assets/trayTemplate*.png` and
-`build/icon.png` with PHP GD — the same trick the hub uses for its touch icons,
-so no binary assets are committed.
+file). `npm run icons` regenerates `src/assets/trayTemplate*.png` (the parked
+menu-bar note) and `build/icon.png` with PHP GD — the same trick the hub uses
+for its touch icons, so no binary assets are committed. The app icon is the
+module's own mark: the rounded pink square from
+`resources/views/partials/favicon.blade.php`, same inset, corner radius and
+gradient stops.
 
 The build is **ad-hoc signed** (`tools/after-pack.js`): free, so Gatekeeper
 still asks the first time — right-click the app → **Open** → **Open anyway** —

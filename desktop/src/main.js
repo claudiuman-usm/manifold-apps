@@ -134,10 +134,12 @@ function toggleMini() {
     if (!miniWindow) createMiniWindow();
     if (miniWindow.isVisible()) {
         miniWindow.hide();
+        refreshMenus(true);
         return;
     }
     miniWindow.showInactive();
     command('report'); // the page answers with a fresh music:state
+    refreshMenus(true);
     pushState();
 }
 
@@ -155,7 +157,7 @@ function command(action, value) {
 
 function pushState() {
     if (miniWindow && !miniWindow.isDestroyed()) miniWindow.webContents.send('state', state);
-    buildTray();
+    refreshMenus();
 }
 
 /** Keep macOS from napping the hidden window while something is playing. */
@@ -211,129 +213,99 @@ async function thumbnail(videoId) {
     }
 }
 
-// -------------------------------------------------------------------- tray
-
-function trayIcon() {
-    const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'trayTemplate.png'));
-    icon.setTemplateImage(true); // macOS tints it for light and dark menu bars
-    return icon;
-}
-
-function buildTray() {
-    if (!tray) {
-        const icon = trayIcon();
-        tray = new Tray(icon);
-        tray.setToolTip('My Music');
-        // An invisible menu-bar item is worse than an ugly one.
-        if (icon.isEmpty()) tray.setTitle('♪');
-    }
-    const settings = readSettings();
-    const playing = state.playing;
-    const has = state.active && !!state.videoId;
-
-    tray.setContextMenu(Menu.buildFromTemplate([
-        { label: state.title || 'Nothing playing', enabled: false },
-        ...(state.sub ? [{ label: state.sub, enabled: false }] : []),
-        { type: 'separator' },
-        { label: playing ? 'Pause' : 'Play', click: () => command('toggle') },
-        { label: 'Previous', click: () => command('prev') },
-        { label: 'Next', click: () => command('next') },
-        { type: 'separator' },
-        {
-            label: 'Rating',
-            enabled: has,
-            // The library rates out of three stars, same as the web player.
-            submenu: [1, 2, 3].map((n) => ({
-                label: '★'.repeat(n),
-                type: 'checkbox',
-                checked: state.rating === n,
-                click: () => command('rate', n),
-            })).concat([
-                { type: 'separator' },
-                { label: 'No rating', type: 'checkbox', checked: !state.rating, click: () => command('rate', 0) },
-            ]),
-        },
-        {
-            label: 'Tempo',
-            enabled: has,
-            submenu: [
-                { label: 'SLOW', type: 'checkbox', checked: state.tempo === 'slow', click: () => command('tempo', 'slow') },
-                { label: 'FAST', type: 'checkbox', checked: state.tempo === 'fast', click: () => command('tempo', 'fast') },
-                { type: 'separator' },
-                { label: 'No mark', type: 'checkbox', checked: !state.tempo, click: () => command('tempo', null) },
-            ],
-        },
-        { type: 'separator' },
-        {
-            label: miniWindow && miniWindow.isVisible() ? 'Hide miniplayer' : 'Show miniplayer',
-            accelerator: settings.hotkey,
-            click: toggleMini,
-        },
-        { label: 'Open library', click: showMain },
-        { type: 'separator' },
-        {
-            label: 'Settings',
-            submenu: [
-                {
-                    label: 'Start when the Mac starts',
-                    type: 'checkbox',
-                    checked: app.getLoginItemSettings().openAtLogin,
-                    click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked }),
-                },
-                {
-                    label: 'Miniplayer hotkey',
-                    submenu: HOTKEYS.map((key) => ({
-                        label: key.replace('Command', '⌘').replace('Alt', '⌥').replace('Shift', '⇧').replace('Control', '⌃').replace(/\+/g, ''),
-                        type: 'radio',
-                        checked: settings.hotkey === key,
-                        click: () => { writeSettings({ hotkey: key }); registerShortcuts(); buildAppMenu(); buildTray(); },
-                    })),
-                },
-            ],
-        },
-        { label: 'Quit My Music', accelerator: 'Command+Q', click: () => { quitting = true; app.quit(); } },
-    ]));
-}
-
 // ------------------------------------------------------------------ menus
 
-/*
- * The app has a Dock icon and a normal menu bar, so the miniplayer can always
- * be reached — from the menu, from the Dock icon, from the menu-bar icon or
- * with the hotkey — without hunting for a small glyph in a crowded menu bar.
- */
+const miniVisible = () => !!(miniWindow && !miniWindow.isDestroyed() && miniWindow.isVisible());
+
+function transport() {
+    return [
+        { label: state.playing ? 'Pause' : 'Play', click: () => command('toggle') },
+        { label: 'Next', click: () => command('next') },
+        { label: 'Previous', click: () => command('prev') },
+    ];
+}
+
+/** The library rates out of three stars, same as the web player. */
+function ratingMenu() {
+    return {
+        label: 'Rating',
+        enabled: state.active && !!state.videoId,
+        submenu: [1, 2, 3].map((n) => ({
+            label: '★'.repeat(n),
+            type: 'checkbox',
+            checked: state.rating === n,
+            click: () => command('rate', n),
+        })).concat([
+            { type: 'separator' },
+            { label: 'No rating', type: 'checkbox', checked: !state.rating, click: () => command('rate', 0) },
+        ]),
+    };
+}
+
+function tempoMenu() {
+    return {
+        label: 'Tempo',
+        enabled: state.active && !!state.videoId,
+        submenu: [
+            { label: 'SLOW', type: 'checkbox', checked: state.tempo === 'slow', click: () => command('tempo', 'slow') },
+            { label: 'FAST', type: 'checkbox', checked: state.tempo === 'fast', click: () => command('tempo', 'fast') },
+            { type: 'separator' },
+            { label: 'No mark', type: 'checkbox', checked: !state.tempo, click: () => command('tempo', null) },
+        ],
+    };
+}
+
+function settingsMenu() {
+    const { hotkey } = readSettings();
+
+    return {
+        label: 'Settings',
+        submenu: [
+            {
+                label: 'Start when the Mac starts',
+                type: 'checkbox',
+                checked: app.getLoginItemSettings().openAtLogin,
+                click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked }),
+            },
+            {
+                label: 'Miniplayer hotkey',
+                submenu: HOTKEYS.map((key) => ({
+                    label: key.replace('Command', '⌘').replace('Alt', '⌥').replace('Shift', '⇧').replace('Control', '⌃').replace(/\+/g, ''),
+                    type: 'radio',
+                    checked: hotkey === key,
+                    click: () => { writeSettings({ hotkey: key }); registerShortcuts(); refreshMenus(true); },
+                })),
+            },
+        ],
+    };
+}
+
 function buildAppMenu() {
     const { hotkey } = readSettings();
 
     Menu.setApplicationMenu(Menu.buildFromTemplate([
         { role: 'appMenu' },
         {
-            // No accelerators here: an application-menu accelerator is taken
-            // before the page sees the key, and the player already uses Space
-            // and the arrows itself (unless you are typing). The Mac's media
-            // keys and the tray cover the same ground.
+            // No accelerator on the transport: an application-menu accelerator
+            // is taken before the page sees the key, and the player already
+            // uses Space and the arrows itself (unless you are typing).
             label: 'Playback',
-            submenu: [
-                { label: 'Play / Pause', click: () => command('toggle') },
-                { label: 'Next', click: () => command('next') },
-                { label: 'Previous', click: () => command('prev') },
-            ],
+            submenu: [...transport(), { type: 'separator' }, ratingMenu(), tempoMenu()],
         },
         {
             label: 'Window',
             submenu: [
                 { label: 'Library', accelerator: 'CommandOrControl+L', click: showMain },
-                { label: 'Miniplayer', accelerator: hotkey, click: toggleMini },
+                { label: miniVisible() ? 'Hide miniplayer' : 'Miniplayer', accelerator: hotkey, click: toggleMini },
                 { type: 'separator' },
                 { role: 'minimize' },
                 { role: 'close' },
                 { role: 'togglefullscreen' },
             ],
         },
+        settingsMenu(),
         { role: 'editMenu' },
-        {
-            role: 'viewMenu',
-        },
+        { role: 'viewMenu' },
     ]));
 }
 
@@ -341,12 +313,73 @@ function buildAppMenu() {
 function buildDockMenu() {
     if (!app.dock) return;
     app.dock.setMenu(Menu.buildFromTemplate([
-        { label: 'Show miniplayer', click: toggleMini },
+        { label: miniVisible() ? 'Hide miniplayer' : 'Show miniplayer', click: toggleMini },
         { label: 'Open library', click: showMain },
         { type: 'separator' },
-        { label: 'Play / Pause', click: () => command('toggle') },
-        { label: 'Next', click: () => command('next') },
-        { label: 'Previous', click: () => command('prev') },
+        ...transport(),
+    ]));
+}
+
+/*
+ * Rebuilding a menu closes it if it happens to be open, and the state arrives
+ * about once a second while playing — so only rebuild when something a menu
+ * actually shows has changed.
+ */
+let menuSignature = '';
+
+function refreshMenus(force = false) {
+    const signature = [state.videoId, state.rating, state.tempo, state.playing, state.active, miniVisible()].join('|');
+    if (!force && signature === menuSignature) return;
+    menuSignature = signature;
+
+    buildAppMenu();
+    buildDockMenu();
+    buildTray();
+}
+
+// --------------------------------------------------------- menu bar (parked)
+
+/*
+ * The menu-bar item is off. macOS's own Now Playing control already shows the
+ * track and drives it, and on a crowded menu bar this icon was never findable
+ * — so it earns nothing. The code stays for the day it is wanted back: put
+ *
+ *     {"tray": true}
+ *
+ * in settings.json (~/Library/Application Support/My Music/) and restart; the
+ * same menu as the Window and Playback menus comes back in the menu bar.
+ */
+function trayIcon() {
+    const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'trayTemplate.png'));
+    icon.setTemplateImage(true); // macOS tints it for light and dark menu bars
+    return icon;
+}
+
+function buildTray() {
+    if (!readSettings().tray) return;
+
+    if (!tray) {
+        const icon = trayIcon();
+        tray = new Tray(icon);
+        tray.setToolTip('My Music');
+        // An invisible menu-bar item is worse than an ugly one.
+        if (icon.isEmpty()) tray.setTitle('♪');
+    }
+
+    tray.setContextMenu(Menu.buildFromTemplate([
+        { label: state.title || 'Nothing playing', enabled: false },
+        ...(state.sub ? [{ label: state.sub, enabled: false }] : []),
+        { type: 'separator' },
+        ...transport(),
+        { type: 'separator' },
+        ratingMenu(),
+        tempoMenu(),
+        { type: 'separator' },
+        { label: miniVisible() ? 'Hide miniplayer' : 'Show miniplayer', accelerator: readSettings().hotkey, click: toggleMini },
+        { label: 'Open library', click: showMain },
+        { type: 'separator' },
+        settingsMenu(),
+        { label: 'Quit My Music', accelerator: 'Command+Q', click: () => { quitting = true; app.quit(); } },
     ]));
 }
 
@@ -409,8 +442,7 @@ app.whenReady().then(() => {
     process.env.MM_VERSION = app.getVersion();
 
     app.setAsDefaultProtocolClient('manifold-music');
-    buildAppMenu();
-    buildDockMenu();
+    refreshMenus(true);
 
     // First run: start with the Mac, as agreed when this was scoped.
     const settings = readSettings();
@@ -420,7 +452,6 @@ app.whenReady().then(() => {
     }
 
     createMainWindow();
-    buildTray();
     registerShortcuts();
 
     app.on('activate', showMain);
@@ -446,7 +477,7 @@ ipcMain.on('app-command', (_event, { action }) => {
 });
 
 ipcMain.on('mini-command', (_event, { action, value }) => {
-    if (action === 'hide') { if (miniWindow) miniWindow.hide(); buildTray(); return; }
+    if (action === 'hide') { if (miniWindow) miniWindow.hide(); refreshMenus(true); return; }
     if (action === 'open-library') { showMain(); return; }
     command(action, value);
 });
