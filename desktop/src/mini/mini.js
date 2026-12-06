@@ -58,7 +58,8 @@
     $('toggle').addEventListener('click', () => window.mm.send('toggle'));
     $('prev').addEventListener('click', () => window.mm.send('prev'));
     $('next').addEventListener('click', () => window.mm.send('next'));
-    $('hide').addEventListener('click', () => window.mm.send('hide'));
+    $('quit').addEventListener('click', () => window.mm.send('quit'));
+    // ☰ swaps back to the library window; the two are never both on screen.
     $('library').addEventListener('click', () => window.mm.send('open-library'));
 
     $('stars').addEventListener('click', (e) => {

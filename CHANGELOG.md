@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The displayed version lives in `config/app.php` (`version`) and is shown in the app footer.
 
+## [1.16.0] - 2026-12-06
+
+### Changed
+- **My Music app 1.4.0: the library and the miniplayer are one app in two
+  sizes.** They are never both on screen — opening one puts the other away —
+  and **closing either window leaves the app**. Swapping is deliberate: the
+  **Miniplayer** button on the library page (or Window → Miniplayer, the Dock
+  menu, ⌘⌥M) goes small, the **☰** in the panel goes back. The panel's ✕ now
+  quits rather than hiding. No notifications while the miniplayer is up — it
+  is already showing the song.
+- The miniplayer **opens at the bottom right** of whichever screen the library
+  is on (clear of the Dock) and **remembers where you drag it**. If that spot
+  is on a screen you no longer have, it goes back to the bottom right.
+
+### Added
+- **My Music: shuffle notices when you are skipping.** Press next twice in a
+  row while shuffling and the next song is one you rated — three stars, or two
+  if nothing three-star fits your filters. Then shuffle goes back to random,
+  and it takes two fresh skips to earn another. Letting a song play to the end,
+  or picking one from the list yourself, starts the count over; a song the
+  player steps over itself because YouTube will not embed it does not count.
+  Ordered (non-shuffle) playback is unchanged. This works in the Mac app too —
+  same player.
+
 ## [1.15.3] - 2026-12-02
 
 Mac app only (**My Music 1.3.1**) — nothing to deploy.

@@ -52,6 +52,8 @@ window.MusicPlayer = window.MusicPlayer || (() => {
 
     // Where the current track is up to; also what music:state reports.
     let position = 0, duration = 0, pendingSeek = null, lastState = 0;
+    // Nexts pressed in a row while shuffling, without a song being heard out.
+    let skips = 0;
 
     /* ---------- Current state (for the desktop app) ---------- */
     function snapshot() {
@@ -97,7 +99,7 @@ window.MusicPlayer = window.MusicPlayer || (() => {
                     playing = e.data === YT.PlayerState.PLAYING;
                     $('pl-toggle').textContent = playing ? '⏸' : '▶';
                     emitState();
-                    if (e.data === YT.PlayerState.ENDED && videoId) advance(1);
+                    if (e.data === YT.PlayerState.ENDED && videoId) { skips = 0; advance(1); }
                 },
                 onError: (e) => {
                     if (listId) { if (ready) yt.nextVideo(); return; }
@@ -127,7 +129,8 @@ window.MusicPlayer = window.MusicPlayer || (() => {
         if (currentRow()) refreshStars();
     }
 
-    function play(v) {
+    function play(v, fromAdvance = false) {
+        if (!fromAdvance) skips = 0;
         videoId = v; listId = null;
         playCounted = false;
         showBar();
@@ -151,19 +154,42 @@ window.MusicPlayer = window.MusicPlayer || (() => {
         play((shuffle ? rows[Math.floor(Math.random() * rows.length)] : rows[0]).v);
     }
 
-    function advance(step) {
+    /*
+     * byUser marks a next YOU pressed, as opposed to a track ending or the
+     * player stepping over one YouTube will not embed.
+     */
+    function advance(step, byUser = false) {
         if (listId) { if (ready) { step > 0 ? yt.nextVideo() : yt.previousVideo(); } return; }
         const rows = queue.filter((r) => r.e);
         if (!rows.length) return;
         const idx = rows.findIndex((r) => r.v === videoId);
         let next;
         if (shuffle && rows.length > 1) {
-            do { next = rows[Math.floor(Math.random() * rows.length)]; } while (next.v === videoId);
+            if (byUser && step > 0) skips++;
+            // Two skips in a row means shuffle is not reading the room: play
+            // something you have actually rated, then go back to random.
+            if (skips >= 2) {
+                next = rescue(rows);
+                skips = 0;
+            }
+            if (!next) {
+                do { next = rows[Math.floor(Math.random() * rows.length)]; } while (next.v === videoId);
+            }
         } else {
             next = rows[idx < 0 ? 0 : idx + step];
         }
-        if (next) play(next.v);
+        if (next) play(next.v, true);
         else if (yt && ready) yt.stopVideo();
+    }
+
+    /** A favourite from what is on screen: three stars, else two, else none. */
+    function rescue(rows) {
+        for (const floor of [3, 2]) {
+            const liked = rows.filter((r) => (r.rt || 0) >= floor && r.v !== videoId);
+            if (liked.length) return liked[Math.floor(Math.random() * liked.length)];
+        }
+
+        return null;
     }
 
     /* ---------- Playlist playback (a whole YouTube playlist) ---------- */
@@ -336,7 +362,7 @@ window.MusicPlayer = window.MusicPlayer || (() => {
 
     /* ---------- Transport ---------- */
     $('pl-prev').addEventListener('click', () => advance(-1));
-    $('pl-next').addEventListener('click', () => advance(1));
+    $('pl-next').addEventListener('click', () => advance(1, true));
     $('pl-toggle').addEventListener('click', () => {
         if (!ready) return;
         playing ? yt.pauseVideo() : yt.playVideo();
@@ -352,6 +378,7 @@ window.MusicPlayer = window.MusicPlayer || (() => {
     function setShuffle(on) {
         if (shuffle === on) return;
         shuffle = on;
+        skips = 0;
         $('pl-shuffle').classList.toggle('active', on);
         if (listId && ready) yt.setShuffle(on);
         emit('music:shuffle', { on });
@@ -366,7 +393,7 @@ window.MusicPlayer = window.MusicPlayer || (() => {
         // play/pause AND re-activate that button.
         if (el?.tagName === 'BUTTON') el.blur();
         if (e.code === 'Space') { e.preventDefault(); $('pl-toggle').click(); }
-        else if (e.code === 'ArrowRight') { e.preventDefault(); advance(1); }
+        else if (e.code === 'ArrowRight') { e.preventDefault(); advance(1, true); }
         else if (e.code === 'ArrowLeft') { e.preventDefault(); advance(-1); }
     });
 
@@ -450,7 +477,7 @@ window.MusicPlayer = window.MusicPlayer || (() => {
                 if (videoId === null && listId === null) playAll();
                 else $('pl-toggle').click();
                 break;
-            case 'next': advance(1); break;
+            case 'next': advance(1, true); break;
             case 'prev': advance(-1); break;
             case 'rate': if (row) rate(row, value).catch(() => {}); break;
             case 'tempo': if (row) setTempo(row, value).catch(() => {}); break;

@@ -6,7 +6,7 @@
  * always-on-top miniplayer, notifications, the media keys and the
  * manifold-music:// links, and talks to the page through src/preload.js.
  */
-const { app, BrowserWindow, Tray, Menu, nativeImage, Notification, globalShortcut, shell, ipcMain, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, Notification, globalShortcut, screen, shell, ipcMain, powerSaveBlocker } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -15,11 +15,11 @@ const SITE = process.env.MM_SITE || 'https://apps.manifold.ro';
 const MUSIC_URL = `${SITE}/music`;
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'settings.json');
 const HOTKEYS = ['Command+Alt+M', 'Command+Shift+M', 'Control+Alt+M'];
+const MINI = { width: 360, height: 148, margin: 20 };
 
 let mainWindow = null;
 let miniWindow = null;
 let tray = null;
-let quitting = false;
 let suspendBlocker = 0;
 
 /** Last thing the page told us about the current song. */
@@ -68,12 +68,9 @@ function createMainWindow() {
     mainWindow.loadURL(MUSIC_URL);
     mainWindow.once('ready-to-show', () => mainWindow.show());
 
-    // Closing the window keeps the music going; quitting is done from the menu bar.
-    mainWindow.on('close', (e) => {
-        if (quitting) return;
-        e.preventDefault();
-        mainWindow.hide();
-    });
+    // Closing a window means leaving the app. Getting the window out of the
+    // way without stopping the music is what the miniplayer is for.
+    mainWindow.on('close', () => closeBoth(miniWindow));
 
     // Anything that is not the hub itself (YouTube links, Google sign-in help)
     // belongs in the real browser.
@@ -91,16 +88,88 @@ function createMainWindow() {
     return mainWindow;
 }
 
-function showMain() {
+/*
+ * The library and the miniplayer are the same app in two sizes, and exactly
+ * one of them is on screen. You swap with the Miniplayer button on the page
+ * and the ☰ in the panel (or ⌘⌥M); closing a window quits.
+ */
+function showLibrary() {
+    if (miniWindow && !miniWindow.isDestroyed()) miniWindow.hide();
     if (!mainWindow) createMainWindow();
     else mainWindow.show();
     mainWindow.focus();
+    refreshMenus(true);
+}
+
+function showMini() {
+    if (!miniWindow) createMiniWindow();
+    miniWindow.show();
+    if (app.dock && !app.dock.isVisible()) app.dock.show();
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide();
+    command('report'); // the page answers with a fresh music:state
+    refreshMenus(true);
+    pushState();
+}
+
+function swap() {
+    miniVisible() ? showLibrary() : showMini();
+}
+
+/*
+ * Closing either window leaves the app, so each takes the other with it and
+ * the app ends on its own once nothing is open. Calling app.quit() from
+ * inside a close handler instead would leave the hidden window behind and
+ * the app running with nothing on screen.
+ */
+function closeBoth(keeper) {
+    if (keeper && !keeper.isDestroyed()) keeper.destroy();
+}
+
+function quit() {
+    app.quit();
+}
+
+/** Bottom right of whichever screen the library is on, clear of the Dock. */
+function bottomRight() {
+    const display = mainWindow && !mainWindow.isDestroyed()
+        ? screen.getDisplayMatching(mainWindow.getBounds())
+        : screen.getPrimaryDisplay();
+    const area = display.workArea;
+
+    return {
+        x: Math.round(area.x + area.width - MINI.width - MINI.margin),
+        y: Math.round(area.y + area.height - MINI.height - MINI.margin),
+    };
+}
+
+/** Enough of the panel must land on a screen to be seen and grabbed. */
+function onScreen(pos) {
+    return screen.getAllDisplays().some((display) => {
+        const area = display.workArea;
+        const across = Math.min(pos.x + MINI.width, area.x + area.width) - Math.max(pos.x, area.x);
+        const down = Math.min(pos.y + MINI.height, area.y + area.height) - Math.max(pos.y, area.y);
+
+        return across > 80 && down > 40;
+    });
+}
+
+/** Where you last left it — unless that screen is gone since. */
+function miniPosition() {
+    const saved = readSettings().miniPos;
+
+    return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) && onScreen(saved)
+        ? saved
+        : bottomRight();
 }
 
 function createMiniWindow() {
+    const pos = miniPosition();
+
     miniWindow = new BrowserWindow({
-        width: 360,
-        height: 148,
+        width: MINI.width,
+        height: MINI.height,
+        x: pos.x,
+        y: pos.y,
         show: false,
         frame: false,
         resizable: false,
@@ -125,10 +194,17 @@ function createMiniWindow() {
     miniWindow.setAlwaysOnTop(true, 'floating');
     miniWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     miniWindow.loadFile(path.join(__dirname, 'mini', 'index.html'));
-    miniWindow.on('close', (e) => {
-        if (quitting) return;
-        e.preventDefault();
-        miniWindow.hide();
+    miniWindow.on('close', () => closeBoth(mainWindow));
+
+    // Dragging fires this a lot; write once you have put it down.
+    let settle = null;
+    miniWindow.on('moved', () => {
+        clearTimeout(settle);
+        settle = setTimeout(() => {
+            if (!miniWindow || miniWindow.isDestroyed()) return;
+            const [x, y] = miniWindow.getPosition();
+            writeSettings({ miniPos: { x, y } });
+        }, 400);
     });
     miniWindow.webContents.once('did-finish-load', () => pushState());
 
@@ -136,28 +212,13 @@ function createMiniWindow() {
     // needing the main window or the Dock.
     miniWindow.webContents.on('context-menu', () => {
         Menu.buildFromTemplate([
-            { label: 'Open library', click: showMain },
-            { label: 'Hide miniplayer', click: () => { miniWindow.hide(); refreshMenus(true); } },
+            { label: 'Back to the library', click: showLibrary },
             { type: 'separator' },
-            { label: 'Quit My Music', click: () => { quitting = true; app.quit(); } },
+            { label: 'Quit My Music', click: quit },
         ]).popup({ window: miniWindow });
     });
 
     return miniWindow;
-}
-
-function toggleMini() {
-    if (!miniWindow) createMiniWindow();
-    if (miniWindow.isVisible()) {
-        miniWindow.hide();
-        refreshMenus(true);
-        return;
-    }
-    miniWindow.showInactive();
-    if (app.dock && !app.dock.isVisible()) app.dock.show(); // belt and braces
-    command('report'); // the page answers with a fresh music:state
-    refreshMenus(true);
-    pushState();
 }
 
 // ------------------------------------------------------------------- state
@@ -196,6 +257,8 @@ let notifiedVideo = null;
  */
 async function maybeNotify() {
     if (!state.active || !state.videoId || state.videoId === notifiedVideo) return;
+    // Either window on screen is already telling you; a banner would repeat it.
+    if (miniVisible()) return;
     if (mainWindow && mainWindow.isVisible() && mainWindow.isFocused()) return;
     notifiedVideo = state.videoId;
     if (!Notification.isSupported()) return;
@@ -207,9 +270,7 @@ async function maybeNotify() {
             icon: await thumbnail(state.videoId),
             silent: true,
         });
-        note.on('click', () => {
-            if (!miniWindow || !miniWindow.isVisible()) toggleMini();
-        });
+        note.on('click', showMini);
         note.show();
     } catch (err) {
         console.error('notification failed', err);
@@ -312,8 +373,8 @@ function buildAppMenu() {
         {
             label: 'Window',
             submenu: [
-                { label: 'Library', accelerator: 'CommandOrControl+L', click: showMain },
-                { label: miniVisible() ? 'Hide miniplayer' : 'Miniplayer', accelerator: hotkey, click: toggleMini },
+                { label: 'Library', accelerator: 'CommandOrControl+L', click: showLibrary, enabled: miniVisible() },
+                { label: 'Miniplayer', accelerator: hotkey, click: showMini, enabled: !miniVisible() },
                 { type: 'separator' },
                 { role: 'minimize' },
                 { role: 'close' },
@@ -330,8 +391,7 @@ function buildAppMenu() {
 function buildDockMenu() {
     if (!app.dock) return;
     app.dock.setMenu(Menu.buildFromTemplate([
-        { label: miniVisible() ? 'Hide miniplayer' : 'Show miniplayer', click: toggleMini },
-        { label: 'Open library', click: showMain },
+        { label: miniVisible() ? 'Back to the library' : 'Switch to the miniplayer', click: swap },
         { type: 'separator' },
         ...transport(),
     ]));
@@ -392,11 +452,10 @@ function buildTray() {
         ratingMenu(),
         tempoMenu(),
         { type: 'separator' },
-        { label: miniVisible() ? 'Hide miniplayer' : 'Show miniplayer', accelerator: readSettings().hotkey, click: toggleMini },
-        { label: 'Open library', click: showMain },
+        { label: miniVisible() ? 'Back to the library' : 'Switch to the miniplayer', accelerator: readSettings().hotkey, click: swap },
         { type: 'separator' },
         settingsMenu(),
-        { label: 'Quit My Music', accelerator: 'Command+Q', click: () => { quitting = true; app.quit(); } },
+        { label: 'Quit My Music', accelerator: 'Command+Q', click: quit },
     ]));
 }
 
@@ -410,7 +469,7 @@ function registerShortcuts() {
     globalShortcut.register('MediaPlayPause', () => command('toggle'));
     globalShortcut.register('MediaNextTrack', () => command('next'));
     globalShortcut.register('MediaPreviousTrack', () => command('prev'));
-    globalShortcut.register(hotkey, toggleMini);
+    globalShortcut.register(hotkey, swap);
 }
 
 // ------------------------------------------------------- manifold-music://
@@ -428,10 +487,10 @@ function handleUrl(raw) {
     const videoId = url.pathname.replace(/^\/+/, '') || url.hostname;
     if (url.hostname === 'play' && videoId) {
         command('play', { videoId, seconds: Number(url.searchParams.get('t')) || 0 });
-        if (!miniWindow || !miniWindow.isVisible()) toggleMini();
+        showMini();
         return;
     }
-    showMain();
+    showLibrary();
 }
 
 // --------------------------------------------------------------- app start
@@ -442,7 +501,7 @@ if (!app.requestSingleInstanceLock()) {
     app.on('second-instance', (_e, argv) => {
         const link = argv.find((a) => a.startsWith('manifold-music://'));
         if (link) handleUrl(link);
-        else showMain();
+        else showLibrary();
     });
 }
 
@@ -478,11 +537,12 @@ app.whenReady().then(() => {
     createMainWindow();
     registerShortcuts();
 
-    app.on('activate', showMain);
+    app.on('activate', () => { if (!miniVisible()) showLibrary(); });
 });
 
-app.on('window-all-closed', () => { /* the menu bar keeps the app alive */ });
-app.on('before-quit', () => { quitting = true; });
+// Swapping hides a window, it never closes one — so nothing left open means
+// you closed it, and closing means leaving.
+app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => globalShortcut.unregisterAll());
 
 // ------------------------------------------------------------- page events
@@ -496,12 +556,12 @@ ipcMain.on('player-event', (_event, { detail }) => {
 
 /** The "Miniplayer" button on the page inside the app. */
 ipcMain.on('app-command', (_event, { action }) => {
-    if (action === 'mini') toggleMini();
-    else if (action === 'library') showMain();
+    if (action === 'mini') showMini();
+    else if (action === 'library') showLibrary();
 });
 
 ipcMain.on('mini-command', (_event, { action, value }) => {
-    if (action === 'hide') { if (miniWindow) miniWindow.hide(); refreshMenus(true); return; }
-    if (action === 'open-library') { showMain(); return; }
+    if (action === 'quit') { quit(); return; }
+    if (action === 'open-library') { showLibrary(); return; }
     command(action, value);
 });

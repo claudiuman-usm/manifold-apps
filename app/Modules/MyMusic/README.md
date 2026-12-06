@@ -90,6 +90,17 @@ miniplayer, playing through this very iframe. Two things here serve it:
   **Open in the app** button, which is what sends `manifold-music://` links the
   other way.
 
+## Shuffle and the skip rescue
+
+While shuffling, two nexts in a row serve a song you rated instead of a random
+one (`rescue()` in `music-player.js`: three stars, else two, else carry on at
+random), and the count then resets. Only a next *you* pressed counts —
+`advance(step, byUser)` is called with `byUser` from the player's own button,
+the right arrow and the desktop app's Next; a track ending, or one the player
+steps over because YouTube will not embed it, passes `false`. A track reaching
+its end, or one chosen by hand (`play(v)` without the internal `fromAdvance`
+flag), clears the count.
+
 ## Play tracking, ratings & stats
 
 Playing a track past ~30s (or half of a short one) records a **play** — the

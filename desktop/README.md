@@ -7,7 +7,12 @@ never deployed to the server.
 
 ## What it does
 
-- **Main window** — the whole library (Library, Playlists, Stats), the same
+**One app in two sizes.** The library window and the miniplayer are never
+both on screen: opening one puts the other away, and **closing either leaves
+the app**. To get out of the way without stopping the music, switch to the
+miniplayer rather than closing.
+
+- **Library window** — the whole site (Library, Playlists, Stats), the same
   pages as the website but without the hub's header, sign-out bar or
   breadcrumbs. A normal app: Dock icon, ⌘-Tab, its own menu bar.
 - **Menus** — **Playback** has play/pause, next, previous, the 1–3 star rating
@@ -19,17 +24,23 @@ never deployed to the server.
   item of its own (see *Menu-bar item* below).
 - **Miniplayer** — a small always-on-top panel: artwork, artist and title,
   transport, stars and a scrub bar. Drag it anywhere; it follows you between
-  spaces and over full-screen apps. Right-click it for the library, hiding it
-  and Quit. Four ways to open it: the **Miniplayer**
-  button on the library page, **Window → Miniplayer**, the Dock icon's
-  right-click menu, or ⌘⌥M.
-- **Notifications** — one per song, only when you are looking at something
-  else. Clicking one brings the miniplayer up.
+  spaces and over full-screen apps. Swap to it with the **Miniplayer** button
+  on the library page, **Window → Miniplayer**, the Dock icon's right-click
+  menu, or ⌘⌥M; swap back with the **☰** in the panel (or the same places).
+  Its **✕** quits, and right-clicking it offers the library and Quit. It opens
+  at the bottom right of whichever screen the library is on, clear of the
+  Dock, and remembers wherever you drag it after that (`miniPos` in
+  `settings.json`). A remembered spot on a screen you no longer have falls
+  back to the bottom right.
+- **Notifications** — one per song, when neither window is telling you
+  already: nothing while the miniplayer is up, and nothing while the library
+  window is the one in front. Clicking one swaps to the miniplayer.
 - **Media keys** — the Mac's play/pause, next and previous keys.
-- **Hotkey** — ⌘⌥M shows or hides the miniplayer (two other combinations are
+- **Hotkey** — ⌘⌥M swaps between the two windows (two other combinations are
   offered under Settings in the menu).
 - **Starts with the Mac**, on by default; turn it off under **Settings**.
-- Closing the main window keeps the music playing; **Quit** ends it.
+- **Closing a window quits.** Each window takes the other with it, and the
+  app ends once nothing is open.
 
 ## Menu-bar item (parked)
 

@@ -123,7 +123,7 @@ button.icon.play { font-size: 15px; }
 
 .controls { margin-top: 2px; }
 
-#hide { color: var(--text-2); font-size: 11px; }
+#quit { color: var(--text-2); font-size: 11px; }
 
 .stars {
     flex: 1;
