@@ -27,14 +27,21 @@ miniplayer rather than closing.
   spaces and over full-screen apps. Swap to it with the **Miniplayer** button
   on the library page, **Window → Miniplayer**, the Dock icon's right-click
   menu, or ⌘⌥M; swap back with the **☰** in the panel (or the same places).
-  Its **✕** quits, and right-clicking it offers the library and Quit. It opens
-  at the bottom right of whichever screen the library is on, clear of the
-  Dock, and remembers wherever you drag it after that (`miniPos` in
-  `settings.json`). A remembered spot on a screen you no longer have falls
-  back to the bottom right.
-- **Notifications** — one per song, when neither window is telling you
-  already: nothing while the miniplayer is up, and nothing while the library
-  window is the one in front. Clicking one swaps to the miniplayer.
+  Its **✕** quits, and right-clicking it offers the library and Quit.
+- **It lives in a corner.** Drag it anywhere and it springs to the nearest
+  corner of the screen when you let go, 20px clear of the Dock and the menu
+  bar. That corner is remembered (`miniCorner` in `settings.json`); bottom
+  right to begin with.
+- **Fold it away.** The **›** chevron shrinks the panel to a 40px chevron in
+  the same corner, for when it is in the way; the chevron brings it back. The
+  chevrons point the way the panel will move, so they flip depending on which
+  side of the screen it is parked. Folded, it cannot be dragged — bring it
+  back first — and notifications start again, since a folded panel is not
+  telling you what is playing.
+- **Notifications** — one per song, when nothing on screen is telling you
+  already: nothing while the miniplayer is open, nothing while the library
+  window is in front, but they do come while the miniplayer is folded away.
+  Clicking one swaps to the miniplayer.
 - **Media keys** — the Mac's play/pause, next and previous keys.
 - **Hotkey** — ⌘⌥M swaps between the two windows (two other combinations are
   offered under Settings in the menu).

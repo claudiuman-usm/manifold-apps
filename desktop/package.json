@@ -1,7 +1,7 @@
 {
   "name": "manifold-my-music",
   "productName": "My Music",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "Desktop player for the Manifold Apps music library",
   "author": "Manifold",

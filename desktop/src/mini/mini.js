@@ -55,10 +55,23 @@
 
     window.mm.onState(render);
 
+    /*
+     * Folded or open, and which edge it is parked against — the chevrons
+     * point the way they will move: out towards the edge to fold away, back
+     * in towards the screen to come out again.
+     */
+    window.mm.onChrome(({ collapsed, side }) => {
+        document.getElementById('mini').classList.toggle('is-folded', !!collapsed);
+        $('fold').textContent = side === 'left' ? '‹' : '›';
+        $('unfold').textContent = side === 'left' ? '›' : '‹';
+    });
+
     $('toggle').addEventListener('click', () => window.mm.send('toggle'));
     $('prev').addEventListener('click', () => window.mm.send('prev'));
     $('next').addEventListener('click', () => window.mm.send('next'));
     $('quit').addEventListener('click', () => window.mm.send('quit'));
+    $('fold').addEventListener('click', () => window.mm.send('fold'));
+    $('unfold').addEventListener('click', () => window.mm.send('fold'));
     // ☰ swaps back to the library window; the two are never both on screen.
     $('library').addEventListener('click', () => window.mm.send('open-library'));
 

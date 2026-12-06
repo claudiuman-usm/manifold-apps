@@ -15,12 +15,14 @@ const SITE = process.env.MM_SITE || 'https://apps.manifold.ro';
 const MUSIC_URL = `${SITE}/music`;
 const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'settings.json');
 const HOTKEYS = ['Command+Alt+M', 'Command+Shift+M', 'Control+Alt+M'];
-const MINI = { width: 360, height: 148, margin: 20 };
+const MINI = { width: 360, height: 148, chevron: 40, margin: 20 };
 
 let mainWindow = null;
 let miniWindow = null;
 let tray = null;
 let suspendBlocker = 0;
+let miniCollapsed = false;   // folded down to just its chevron
+let snapping = false;        // a snap moves the window; ignore our own move
 
 /** Last thing the page told us about the current song. */
 let state = { videoId: null, title: '', sub: '', art: null, rating: 0, tempo: null, playing: false, active: false };
@@ -103,6 +105,8 @@ function showLibrary() {
 
 function showMini() {
     if (!miniWindow) createMiniWindow();
+    miniCollapsed = false;
+    if (!miniWindow.isVisible()) snapTo(readSettings().miniCorner, false);
     miniWindow.show();
     if (app.dock && !app.dock.isVisible()) app.dock.show();
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide();
@@ -129,47 +133,84 @@ function quit() {
     app.quit();
 }
 
-/** Bottom right of whichever screen the library is on, clear of the Dock. */
-function bottomRight() {
-    const display = mainWindow && !mainWindow.isDestroyed()
-        ? screen.getDisplayMatching(mainWindow.getBounds())
-        : screen.getPrimaryDisplay();
-    const area = display.workArea;
+const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+
+/** How big the panel is right now: open, or folded down to its chevron. */
+function miniSize() {
+    return miniCollapsed
+        ? { width: MINI.chevron, height: MINI.chevron }
+        : { width: MINI.width, height: MINI.height };
+}
+
+/** The screen the panel lives on — the library's, until the panel exists. */
+function miniDisplay() {
+    const anchor = miniWindow && !miniWindow.isDestroyed() ? miniWindow
+        : (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null);
+
+    return anchor ? screen.getDisplayMatching(anchor.getBounds()) : screen.getPrimaryDisplay();
+}
+
+/** Where a named corner is, for a panel of this size, inside the work area. */
+function cornerBounds(name, size) {
+    const area = miniDisplay().workArea;
+    const right = name.endsWith('right');
+    const bottom = name.startsWith('bottom');
 
     return {
-        x: Math.round(area.x + area.width - MINI.width - MINI.margin),
-        y: Math.round(area.y + area.height - MINI.height - MINI.margin),
+        x: Math.round(right ? area.x + area.width - size.width - MINI.margin : area.x + MINI.margin),
+        y: Math.round(bottom ? area.y + area.height - size.height - MINI.margin : area.y + MINI.margin),
+        ...size,
     };
 }
 
-/** Enough of the panel must land on a screen to be seen and grabbed. */
-function onScreen(pos) {
-    return screen.getAllDisplays().some((display) => {
-        const area = display.workArea;
-        const across = Math.min(pos.x + MINI.width, area.x + area.width) - Math.max(pos.x, area.x);
-        const down = Math.min(pos.y + MINI.height, area.y + area.height) - Math.max(pos.y, area.y);
+/** Which corner the panel is closest to, by its middle. */
+function nearestCorner() {
+    const b = miniWindow.getBounds();
+    const area = miniDisplay().workArea;
 
-        return across > 80 && down > 40;
+    return (b.y + b.height / 2 > area.y + area.height / 2 ? 'bottom' : 'top')
+        + '-' + (b.x + b.width / 2 > area.x + area.width / 2 ? 'right' : 'left');
+}
+
+/**
+ * Let go of the panel and it springs to the nearest corner, which is also
+ * where it is remembered for next time.
+ */
+function snapTo(name, animate = true) {
+    const corner = CORNERS.includes(name) ? name : 'bottom-right';
+    snapping = true;
+    miniWindow.setBounds(cornerBounds(corner, miniSize()), animate);
+    setTimeout(() => { snapping = false; }, 400);
+    writeSettings({ miniCorner: corner });
+    sendChrome(corner);
+
+    return corner;
+}
+
+function sendChrome(corner = readSettings().miniCorner || 'bottom-right') {
+    if (!miniWindow || miniWindow.isDestroyed()) return;
+    miniWindow.webContents.send('chrome', {
+        collapsed: miniCollapsed,
+        side: corner.endsWith('right') ? 'right' : 'left',
     });
 }
 
-/** Where you last left it — unless that screen is gone since. */
-function miniPosition() {
-    const saved = readSettings().miniPos;
-
-    return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) && onScreen(saved)
-        ? saved
-        : bottomRight();
+/**
+ * Folded away, only the chevron is left in the corner — for when the panel
+ * is in the way but you do not want the music to stop.
+ */
+function foldMini(on) {
+    if (!miniWindow || miniWindow.isDestroyed()) return;
+    miniCollapsed = on;
+    snapTo(readSettings().miniCorner, true);
+    refreshMenus(true);
 }
 
 function createMiniWindow() {
-    const pos = miniPosition();
+    const start = cornerBounds(readSettings().miniCorner || 'bottom-right', miniSize());
 
     miniWindow = new BrowserWindow({
-        width: MINI.width,
-        height: MINI.height,
-        x: pos.x,
-        y: pos.y,
+        ...start,
         show: false,
         frame: false,
         resizable: false,
@@ -196,17 +237,18 @@ function createMiniWindow() {
     miniWindow.loadFile(path.join(__dirname, 'mini', 'index.html'));
     miniWindow.on('close', () => closeBoth(mainWindow));
 
-    // Dragging fires this a lot; write once you have put it down.
+    // There is no "you let go" event for a dragged frameless window, so a
+    // short lull in move events counts as the drop.
     let settle = null;
     miniWindow.on('moved', () => {
+        if (snapping) return;
         clearTimeout(settle);
         settle = setTimeout(() => {
-            if (!miniWindow || miniWindow.isDestroyed()) return;
-            const [x, y] = miniWindow.getPosition();
-            writeSettings({ miniPos: { x, y } });
-        }, 400);
+            if (!miniWindow || miniWindow.isDestroyed() || snapping) return;
+            snapTo(nearestCorner(), true);
+        }, 180);
     });
-    miniWindow.webContents.once('did-finish-load', () => pushState());
+    miniWindow.webContents.once('did-finish-load', () => { sendChrome(); pushState(); });
 
     // Right-click the panel: somewhere to go, and a way to quit, without
     // needing the main window or the Dock.
@@ -257,8 +299,9 @@ let notifiedVideo = null;
  */
 async function maybeNotify() {
     if (!state.active || !state.videoId || state.videoId === notifiedVideo) return;
-    // Either window on screen is already telling you; a banner would repeat it.
-    if (miniVisible()) return;
+    // A window that is showing you the song makes a banner noise; a folded
+    // panel shows nothing, so that one still gets one.
+    if (miniVisible() && !miniCollapsed) return;
     if (mainWindow && mainWindow.isVisible() && mainWindow.isFocused()) return;
     notifiedVideo = state.videoId;
     if (!Notification.isSupported()) return;
@@ -561,6 +604,7 @@ ipcMain.on('app-command', (_event, { action }) => {
 });
 
 ipcMain.on('mini-command', (_event, { action, value }) => {
+    if (action === 'fold') { foldMini(!miniCollapsed); return; }
     if (action === 'quit') { quit(); return; }
     if (action === 'open-library') { showLibrary(); return; }
     command(action, value);

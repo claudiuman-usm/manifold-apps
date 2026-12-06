@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The displayed version lives in `config/app.php` (`version`) and is shown in the app footer.
 
+## [1.16.1] - 2026-12-06
+
+Mac app only (**My Music 1.5.0**) — the website is unchanged, nothing to deploy.
+
+### Added
+- **The miniplayer folds away.** A **›** chevron shrinks it to a 40px chevron
+  in the corner, for when the panel is in the way but the music should carry
+  on; the chevron brings it back. The chevrons point the way the panel will
+  move and flip with the side of the screen it is parked on. While it is
+  folded, notifications come back — a folded panel is not showing you the
+  song.
+- **It springs to the nearest corner.** Drag the panel anywhere and it settles
+  into the closest corner when you let go, 20px clear of the Dock and the menu
+  bar, and that corner is what it remembers (`miniCorner`, replacing the saved
+  x/y from 1.4.0).
+
 ## [1.16.0] - 2026-12-06
 
 ### Changed
