@@ -22,8 +22,9 @@ miniplayer rather than closing.
 - **macOS Now Playing** shows the track and controls it on its own — the
   website's player registers with it. That is why this app has no menu-bar
   item of its own (see *Menu-bar item* below).
-- **Miniplayer** — a small always-on-top panel: artwork, artist and title,
-  transport, stars and a scrub bar. Drag it anywhere; it follows you between
+- **Miniplayer** — a small always-on-top panel of frosted glass (macOS
+  vibrancy, so it really blurs what is behind it): artwork, artist and title,
+  play/pause with previous, next and shuffle, stars and a scrub bar. Drag it anywhere; it follows you between
   spaces and over full-screen apps. Swap to it with the **Miniplayer** button
   on the library page, **Window → Miniplayer**, the Dock icon's right-click
   menu, or ⌘⌥M; swap back with the **☰** in the panel (or the same places).

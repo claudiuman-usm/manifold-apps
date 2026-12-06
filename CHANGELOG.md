@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The displayed version lives in `config/app.php` (`version`) and is shown in the app footer.
 
+## [1.17.0] - 2026-12-06
+
+### Added
+- The web player reports **shuffle** in `music:state` and accepts a
+  `shuffle` command, so the Mac app can show and toggle it. **Needs
+  deploying** — until then the app's new shuffle button does nothing.
+
+### Changed
+- **My Music app 1.6.0: the miniplayer is real frosted glass.** It uses macOS
+  vibrancy, which blurs what is behind it — CSS `backdrop-filter` only ever
+  blurred inside the page, so the desktop showed through sharp. The window
+  now draws the panel, with the system's rounded corners and a light wash
+  over the material.
+- The miniplayer gained a **shuffle button** beside previous/play/next, lit
+  when shuffle is on.
+- Lined the panel's controls up: the fold chevron now shares a centre line
+  with the **✕**, and the burger sits on the same line as the stars.
+
 ## [1.16.1] - 2026-12-06
 
 Mac app only (**My Music 1.5.0**) — the website is unchanged, nothing to deploy.

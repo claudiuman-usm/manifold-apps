@@ -219,7 +219,16 @@ function createMiniWindow() {
         skipTaskbar: true,
         alwaysOnTop: true,
         fullscreenable: false,
-        transparent: true,
+        /*
+         * Real frosted glass. CSS backdrop-filter only blurs what is inside
+         * the page, so the desktop behind showed through sharp; macOS
+         * vibrancy is the material itself, which means the window (not a div)
+         * draws the panel — hence no transparency and the system's own
+         * rounded corners.
+         */
+        vibrancy: 'popover',
+        visualEffectState: 'active',
+        roundedCorners: true,
         backgroundColor: '#00000000',
         webPreferences: {
             preload: path.join(__dirname, 'mini', 'preload.js'),

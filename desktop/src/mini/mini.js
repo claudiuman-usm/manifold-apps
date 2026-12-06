@@ -31,6 +31,8 @@
         $('title').textContent = state.title || 'Nothing playing';
         $('sub').textContent = state.sub || '';
         $('toggle').textContent = state.playing ? '⏸' : '▶';
+        $('shuffle').classList.toggle('is-on', !!state.shuffle);
+        $('shuffle').setAttribute('aria-pressed', !!state.shuffle);
 
         const art = $('art');
         const src = state.videoId ? `https://i.ytimg.com/vi/${state.videoId}/hqdefault.jpg` : '';
@@ -69,6 +71,7 @@
     $('toggle').addEventListener('click', () => window.mm.send('toggle'));
     $('prev').addEventListener('click', () => window.mm.send('prev'));
     $('next').addEventListener('click', () => window.mm.send('next'));
+    $('shuffle').addEventListener('click', () => window.mm.send('shuffle'));
     $('quit').addEventListener('click', () => window.mm.send('quit'));
     $('fold').addEventListener('click', () => window.mm.send('fold'));
     $('unfold').addEventListener('click', () => window.mm.send('fold'));

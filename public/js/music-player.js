@@ -13,10 +13,10 @@
      music:noembed {v}       a video turned out not embeddable
      music:shuffle {on}      shuffle was toggled
      music:state {...}       the whole current state (track, rating, tempo,
-                             playing, position, duration) — what the desktop
+                             shuffle, playing, position, duration) — what the desktop
                              app draws its tray and miniplayer from
    The desktop app drives the player back through a music:command event
-   ({action: toggle|next|prev|rate|tempo|seek|play|report, value}). */
+   ({action: toggle|next|prev|rate|tempo|seek|play|shuffle|report, value}). */
 window.MusicPlayer = window.MusicPlayer || (() => {
     'use strict';
 
@@ -66,6 +66,7 @@ window.MusicPlayer = window.MusicPlayer || (() => {
             sub: $('player-sub').textContent || '',
             rating: row ? (row.rt || 0) : 0,
             tempo: row ? (row.tp || null) : null,
+            shuffle,
             playing,
             position,
             duration,
@@ -482,6 +483,7 @@ window.MusicPlayer = window.MusicPlayer || (() => {
             case 'rate': if (row) rate(row, value).catch(() => {}); break;
             case 'tempo': if (row) setTempo(row, value).catch(() => {}); break;
             case 'seek': seekTo(value); break;
+            case 'shuffle': setShuffle(!shuffle); break;
             case 'play':
                 if (value && value.videoId) {
                     pendingSeek = value.seconds || null;

@@ -1,7 +1,9 @@
 /* The miniplayer wears the hub's look: a glass panel, amber accent, and it
    follows the Mac's light/dark setting on its own. */
 :root {
-    --panel: rgba(255, 255, 255, .82);
+    /* A wash over the window's frosted material: keeps the text readable on
+       a busy desktop, and still looks like a panel if vibrancy ever fails. */
+    --wash: rgba(255, 255, 255, .34);
     --stroke: rgba(20, 18, 35, .12);
     --text: #141223;
     --text-2: #5d5a70;
@@ -12,7 +14,7 @@
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --panel: rgba(26, 24, 36, .9);
+        --wash: rgba(28, 26, 38, .34);
         --stroke: rgba(255, 255, 255, .14);
         --text: #f2f1f7;
         --text-2: #a5a2b5;
@@ -35,19 +37,16 @@ html, body {
     color: var(--text);
 }
 
-/* The panel itself is the drag handle; controls opt out with .no-drag. */
+/* The panel itself is the drag handle; controls opt out with .no-drag.
+   The frosted background and the rounded corners are the window's (macOS
+   vibrancy), so there is nothing to paint here. */
 .mini {
     -webkit-app-region: drag;
     display: flex;
     gap: 12px;
     height: 100%;
     padding: 12px;
-    border-radius: 18px;
-    border: 1px solid var(--stroke);
-    background: var(--panel);
-    -webkit-backdrop-filter: blur(22px) saturate(1.6);
-    backdrop-filter: blur(22px) saturate(1.6);
-    box-shadow: 0 12px 34px rgba(0, 0, 0, .28);
+    background: var(--wash);
 }
 
 .no-drag { -webkit-app-region: no-drag; }
@@ -67,7 +66,7 @@ html, body {
     cursor: default;
 }
 
-.mini.is-folded { padding: 0; border-radius: 13px; }
+.mini.is-folded { padding: 0; }
 .mini.is-folded > :not(.chev) { display: none; }
 .mini.is-folded .chev { display: block; }
 .chev:hover { background: var(--hover); }
@@ -105,6 +104,9 @@ html, body {
     gap: 6px;
 }
 
+/* The scrub row keeps its own spacing; the rest share one baseline. */
+.row.controls > * { align-self: center; }
+
 .names { flex: 1; min-width: 0; }
 
 .title {
@@ -125,6 +127,8 @@ html, body {
 
 button.icon {
     flex: none;
+    display: grid;
+    place-items: center;
     width: 26px;
     height: 24px;
     padding: 0;
@@ -137,26 +141,30 @@ button.icon {
     cursor: default;
 }
 
+button.icon.is-on { color: var(--accent); }
+
 button.icon:hover { background: var(--hover); }
 button.icon:disabled { opacity: .35; }
 button.icon.play { font-size: 15px; }
 
 .controls { margin-top: 2px; }
 
-#quit, #fold { color: var(--text-2); }
-#quit { font-size: 11px; }
-#fold { font-size: 15px; }
+/* The two in the header are the same box, so their glyphs line up. */
+#quit, #fold { color: var(--text-2); font-size: 13px; }
 
 .stars {
     flex: 1;
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     gap: 1px;
 }
 
 .star {
+    display: grid;
+    place-items: center;
     width: 19px;
-    height: 20px;
+    height: 24px;
     padding: 0;
     border: 0;
     background: transparent;
