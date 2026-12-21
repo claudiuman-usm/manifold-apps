@@ -110,16 +110,22 @@ Copy from `deploy/env.production.txt`. Set:
 ⚠️ 500 on DB pages but the login page works → wrong DB creds / user not attached; try `localhost` vs `127.0.0.1`.
 
 ## Phase 5 — Document root + the LiteSpeed shim  ⚠️ (the big one)
+> ⚠️ **`git pull` can never restore the shim.** `index.php` and `.htaccess` live in `SUBDOMAIN/public/`, which is outside the repo — git has never managed them. If that folder is emptied, the site returns **403** (Laravel's `.htaccess` still there: `Options -Indexes`) or **404** (nothing there), and no amount of *Update from Remote* will fix it. Copy the two files back from `deploy/public-shim/`.
 **Probe first** — set docroot to `/home/USER/repositories/APP/public`, put `test.txt` there, open `http://SUBDOMAIN/test.txt`:
 - **Serves the text** → docroot honored → you're done; static assets work; **skip the shim**.
 - **404 (even for the static file)** → LiteSpeed won't rebuild the vhost for a custom docroot. **Use the shim** ↓
   *(On apps.manifold.ro this 404'd — the shim is required here.)*
 
+> **Re-tested 21.12.2026 on timer.manifold.ro: still 404s**, after waiting 75 s for a vhost rebuild that never came. Both Laravel sites on this account run on the shim. Treat it as mandatory on this host and don't spend time re-probing.
+
 **Shim setup:**
 1. Docroot → `/home/USER/SUBDOMAIN/public` (the folder LiteSpeed actually serves).
 2. Put `deploy/public-shim/index.php` at `/home/USER/SUBDOMAIN/public/index.php` (boots the app in `repositories/APP`).
 3. Put stock `deploy/public-shim/.htaccess` there too.
-4. ✅ **Static assets are served through the app** — the stylesheet is behind a Laravel route (`assets/app.css` → `AssetController`), so a request for it falls through the shim to `index.php` and is streamed from the repo's own `public/`. **Nothing to copy into the shim folder** beyond `index.php` + `.htaccess`; asset changes ship with a plain `git pull`. (For a Vite app, add a route for `public/build` the same way, or copy `build/` once.) SSL also works because `.well-known` lands in the served folder.
+4. **`robots.txt` goes in the served folder.** It's fetched by direct URL, not through a route, so the shim never sees it unless the file is physically there. Copy `public/robots.txt` across.
+5. **Upload these files — don't paste them into cPanel's code editor.** That editor auto-indents and auto-closes brackets, which silently corrupts PHP. File Manager → **Upload**, one file per go: handing it several at once only processes the first.
+6. **Check it with a nonsense path.** `/no-such-page` must return **Laravel's** 404 page, not LiteSpeed's. A working `/` only proves `index.php` loads; the nonsense path proves the `.htaccess` rewrite reaches the app.
+7. ✅ **Static assets are served through the app** — the stylesheet is behind a Laravel route (`assets/app.css` → `AssetController`), so a request for it falls through the shim to `index.php` and is streamed from the repo's own `public/`. **Nothing to copy into the shim folder** beyond `index.php` + `.htaccess`; asset changes ship with a plain `git pull`. (For a Vite app, add a route for `public/build` the same way, or copy `build/` once.) SSL also works because `.well-known` lands in the served folder.
 
 ## Phase 6 — Permissions
 File Manager → in `repositories/APP`, set **`storage` and `bootstrap/cache` to 775, recursive** (tick "Recurse into subdirectories").
