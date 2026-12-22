@@ -15,8 +15,8 @@ miniplayer rather than closing.
 - **Library window** — the whole site (Library, Playlists, Stats), the same
   pages as the website but without the hub's header, sign-out bar or
   breadcrumbs. A normal app: Dock icon, ⌘-Tab, its own menu bar.
-- **Menus** — **Playback** has play/pause, next, previous, the 1–3 star rating
-  and the SLOW / FAST mark for the current song; **Window** opens the library
+- **Menus** — **Playback** has play/pause, next, previous, the like level
+  (Like / Super like / No like) and the SLOW / FAST mark for the current song; **Window** opens the library
   and the miniplayer; **Settings** holds start-at-login and the hotkey. The
   Dock icon's own menu (right-click it) repeats the transport and both windows.
 - **macOS Now Playing** shows the track and controls it on its own — the
@@ -24,7 +24,8 @@ miniplayer rather than closing.
   item of its own (see *Menu-bar item* below).
 - **Miniplayer** — a small always-on-top panel of frosted glass (macOS
   vibrancy, so it really blurs what is behind it): artwork, artist and title,
-  play/pause with previous, next and shuffle, stars and a scrub bar. Drag it anywhere; it follows you between
+  play/pause with previous, next and shuffle, the two like buttons and a scrub
+  bar. Drag it anywhere; it follows you between
   spaces and over full-screen apps. Swap to it with the **Miniplayer** button
   on the library page, **Window → Miniplayer**, the Dock icon's right-click
   menu, or ⌘⌥M; swap back with the **☰** in the panel (or the same places).
@@ -73,7 +74,7 @@ wraps native things around it:
 
 ```
 web player (public/js/music-player.js)
-      │  music:state  (track, rating, tempo, playing, position, duration)
+      │  music:state  (track, like level, tempo, playing, position, duration)
       ▼
 src/preload.js  ── IPC ──▶  src/main.js  ──▶  tray · notifications · miniplayer
       ▲                                            │

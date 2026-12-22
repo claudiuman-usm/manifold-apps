@@ -86,9 +86,8 @@
                         <select id="f-rate" class="select">
                             <option value="">{{ __('music::messages.library.any_rating') }}</option>
                             <option value="rated">{{ __('music::messages.library.rated') }}</option>
-                            <option value="3">★★★</option>
-                            <option value="2">★★+</option>
-                            <option value="1">★+</option>
+                            <option value="2">{{ __('music::messages.library.super_likes') }}</option>
+                            <option value="1">{{ __('music::messages.library.likes') }}</option>
                             <option value="unrated">{{ __('music::messages.library.unrated') }}</option>
                             <option value="unplayed">{{ __('music::messages.library.unplayed') }}</option>
                         </select>
@@ -153,7 +152,7 @@
                                     <th data-sort="al">{{ __('music::messages.columns.album') }}</th>
                                     <th data-sort="y" class="num-col">{{ __('music::messages.columns.year') }}</th>
                                     <th class="col-genres">{{ __('music::messages.columns.genres') }}</th>
-                                    <th data-sort="rt" class="cell-stars">{{ __('music::messages.columns.rating') }}</th>
+                                    <th data-sort="rt" class="cell-likes">{{ __('music::messages.columns.rating') }}</th>
                                     <th data-sort="pc" class="num-col col-plays">{{ __('music::messages.columns.plays') }}</th>
                                     <th data-sort="c" class="col-channel">{{ __('music::messages.columns.channel') }}</th>
                                     <th></th>
@@ -321,15 +320,6 @@
     let currentRows = [];
     const tbody = document.querySelector('#track-table tbody');
 
-    function starsHtml(r) {
-        let out = '';
-        for (let n = 1; n <= 3; n++) {
-            const on = (r.rt || 0) >= n;
-            out += `<button type="button" class="star${on ? ' on' : ''}" data-act="rate" data-n="${n}" title="${n} ★"><svg class="star-ico" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>`;
-        }
-        return out;
-    }
-
     function rowHtml(r, i) {
         const genres = (r.g || []).slice(0, 2).map((g) => `<span class="badge badge-sm">${esc(g)}</span>`).join(' ');
         const playingCls = MP.videoId === r.v ? ' playing' : '';
@@ -342,7 +332,7 @@
             <td class="muted cell-clamp cell-album" title="${esc(r.al || '')}">${esc(r.al || '')}</td>
             <td class="num-col">${r.y ?? ''}</td>
             <td class="col-genres">${genres}</td>
-            <td class="cell-stars">${starsHtml(r)}</td>
+            <td class="cell-likes">${MP.likesHtml(r)}</td>
             <td class="num-col col-plays muted">${r.pc || ''}</td>
             <td class="muted cell-channel col-channel">${esc(r.c || '')}</td>
             <td class="cell-actions">
@@ -514,8 +504,8 @@
         const row = DATA.find((r) => r.v === e.detail.v);
         if (!row) return;
         row.rt = e.detail.rt;
-        const cell = tbody.querySelector(`tr[data-v="${CSS.escape(row.v)}"] .cell-stars`);
-        if (cell) cell.innerHTML = starsHtml(row);
+        const cell = tbody.querySelector(`tr[data-v="${CSS.escape(row.v)}"] .cell-likes`);
+        if (cell) cell.innerHTML = MP.likesHtml(row);
     }, { signal: SIG });
 
     document.addEventListener('music:noembed', (e) => {

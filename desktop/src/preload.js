@@ -11,7 +11,7 @@
  */
 const { contextBridge, ipcRenderer } = require('electron');
 
-// music:state carries the whole picture (track, rating, tempo, playing,
+// music:state carries the whole picture (track, like level, tempo, playing,
 // position), so it is the only one worth relaying.
 document.addEventListener('music:state', (e) => {
     ipcRenderer.send('player-event', { name: 'music:state', detail: e.detail || {} });

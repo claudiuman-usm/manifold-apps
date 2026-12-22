@@ -8,11 +8,11 @@
    Page scripts talk to it via window.MusicPlayer and these document events:
      music:trackchange {v}   a track started (v null: player closed / list mode)
      music:played {v, pc}    a play was counted
-     music:rated {v, rt}     a rating changed (bar stars or MusicPlayer.rate)
+     music:rated {v, rt}     a like level changed (0 none, 1 like, 2 super like)
      music:tempo {v, tp}     a slow/fast tempo mark changed (bar buttons)
      music:noembed {v}       a video turned out not embeddable
      music:shuffle {on}      shuffle was toggled
-     music:state {...}       the whole current state (track, rating, tempo,
+     music:state {...}       the whole current state (track, like level, tempo,
                              shuffle, playing, position, duration) — what the desktop
                              app draws its tray and miniplayer from
    The desktop app drives the player back through a music:command event
@@ -38,6 +38,40 @@ window.MusicPlayer = window.MusicPlayer || (() => {
         return data;
     };
     const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
+
+    /* ---------- Likes: one hand for a like, two for a super like ----------
+       Claudiu's own drawings: an outline at rest, solid on hover and when set.
+       Both are in the markup and the CSS shows one, so nothing moves when the
+       state changes. The two boxes share a height and a scale (the like's has
+       room above it for the super like's second hand), which keeps the hands
+       the same size and on the same line.
+       The solid ones are drawn again by the stats lists
+       (partials/track-list.blade.php), and all of it by the Mac miniplayer
+       (desktop/src/mini/mini.js); keep them in step. */
+    const LIKE = (() => {
+        const ICONS = {
+            1: {
+                box: '0 -41.66 330 328.75', width: '1.004em',
+                line: 'M284.56,90.15h-59.72c-1.95,0-3.9-.18-5.82-.54-17.03-3.21-28.23-19.63-25.02-36.66l4.73-25.06c1.45-7.64-.98-15.51-6.48-21.01-9.19-9.18-24.07-9.17-33.25.01l-70.32,70.36c-5.48,5.5-12.92,8.58-20.68,8.56h-22.59C20.34,85.84.02,106.16,0,131.23v110.45c.03,25.07,20.34,45.39,45.41,45.41h198.18c17.36-.06,33.19-9.96,40.84-25.55l41-84.35c3-6.19,4.56-12.98,4.57-19.86v-21.76C329.97,110.49,309.64,90.17,284.56,90.15ZM76.19,270.92h-30.78c-16.14-.02-29.21-13.1-29.23-29.24v-110.45c.01-16.14,13.09-29.22,29.23-29.24h22.58c2.75,0,5.49-.25,8.2-.75V270.92ZM313.8,157.37c0,4.43-1.01,8.8-2.94,12.78l-41,84.35c-4.94,10.02-15.12,16.37-26.29,16.4H92.36V94.9c2.8-1.78,5.39-3.86,7.74-6.21L170.47,18.32c1.72-1.71,4.17-2.47,6.56-2.02,3.98.76,6.6,4.6,5.84,8.58l-4.74,25.06c-.55,2.91-.82,5.86-.82,8.82,0,26.27,21.29,47.57,47.56,47.57h59.72c16.13.04,29.19,13.11,29.21,29.24V157.37Z',
+                solid: 'M76.11,84.68c-2.62.75-5.34,1.14-8.11,1.13h-22.59C20.34,85.84.02,106.16,0,131.23v110.45c.03,25.07,20.34,45.39,45.41,45.41h30.88L76.11,84.68ZM284.56,90.15h-59.72c-1.95,0-3.9-.18-5.82-.54-17.03-3.21-28.23-19.63-25.02-36.66l4.73-25.06c1.45-7.64-.98-15.51-6.48-21.01-9.19-9.18-24.07-9.17-33.25.01l-66.54,66.58-.1,213.62h151.23c17.36-.06,33.19-9.96,40.84-25.55l41-84.35c3-6.19,4.56-12.98,4.57-19.86v-21.76C329.97,110.49,309.64,90.17,284.56,90.15Z',
+            },
+            2: {
+                box: '0 0 425.66 328.75', width: '1.295em',
+                line: 'M284.56,131.51h-59.72c-1.95,0-3.9-.18-5.82-.54-17.03-3.21-28.23-19.63-25.02-36.66l4.73-25.06c1.45-7.64-.98-15.51-6.48-21.01-9.19-9.18-24.07-9.17-33.25.01l-70.32,70.36c-5.48,5.5-12.92,8.58-20.68,8.56h-22.59C20.34,127.2.02,147.52,0,172.59v110.45c.03,25.07,20.34,45.39,45.41,45.41h198.18c17.36-.06,33.19-9.96,40.84-25.55l41-84.35c3-6.19,4.56-12.98,4.57-19.86v-21.76C329.97,151.85,309.64,131.53,284.56,131.51ZM76.19,312.28h-30.78c-16.14-.02-29.21-13.1-29.23-29.24v-110.45c.01-16.14,13.09-29.22,29.23-29.24h22.58c2.75,0,5.49-.25,8.2-.75V312.28ZM313.8,198.73c0,4.43-1.01,8.8-2.94,12.78l-41,84.35c-4.94,10.02-15.12,16.37-26.29,16.4H92.36v-176c2.8-1.78,5.39-3.86,7.74-6.21l70.37-70.37c1.72-1.71,4.17-2.47,6.56-2.02,3.98.76,6.6,4.6,5.84,8.58l-4.74,25.06c-.55,2.91-.82,5.86-.82,8.82,0,26.27,21.29,47.57,47.56,47.57h59.72c16.13.04,29.19,13.11,29.21,29.24V198.73ZM380.21,90.15h-59.72c-1.96,0-3.91-.18-5.83-.54-17.03-3.21-28.23-19.63-25.01-36.66l4.73-25.06c1.45-7.64-.98-15.51-6.49-21.01-9.18-9.18-24.07-9.17-33.24.01l-47.27,47.29c1.81,5.38,2.26,11.2,1.17,16.94l-1.1,5.87,58.67-58.67c1.71-1.71,4.17-2.47,6.55-2.02,3.98.76,6.6,4.6,5.85,8.58l-4.74,25.06c-.55,2.91-.83,5.86-.83,8.82,0,26.27,21.29,47.57,47.57,47.57h59.72c16.13.04,29.19,13.11,29.21,29.24v21.8c0,4.43-1.01,8.8-2.94,12.78l-41,84.35c-4.94,10.02-15.13,16.37-26.29,16.4h-28.12l-7.87,16.19h36.01c17.36-.06,33.18-9.96,40.84-25.55l41-84.35c2.99-6.19,4.56-12.98,4.57-19.86v-21.76C425.62,110.49,405.29,90.17,380.21,90.15Z',
+                solid: 'M76.11,126.33c-2.62.75-5.34,1.15-8.11,1.14h-22.59c-25.07.03-45.39,20.35-45.41,45.42v110.45c.03,25.07,20.34,45.38,45.41,45.41h30.88L76.11,126.33ZM284.56,131.81h-59.72c-1.95,0-3.9-.18-5.82-.54-17.03-3.22-28.23-19.63-25.02-36.66l4.73-25.06c1.45-7.64-.98-15.51-6.48-21.01-9.19-9.18-24.07-9.17-33.25.01l-66.54,66.58-.1,213.62h151.23c17.36-.06,33.19-9.96,40.84-25.55l41-84.35c3-6.19,4.56-12.98,4.57-19.86v-21.76C329.97,152.15,309.64,131.83,284.56,131.81ZM380.22,90.15h-59.72c-1.96,0-3.91-.18-5.83-.54-17.03-3.21-28.23-19.63-25.01-36.66l4.73-25.06c1.45-7.64-.98-15.51-6.48-21.01-9.19-9.18-24.07-9.17-33.25.01l-47.35,47.38c1.87,5.43,2.35,11.32,1.25,17.14l-4.73,25.06c-2.19,11.58,5.46,22.78,17.04,24.97,1.3.25,2.64.37,3.97.37h59.73c30.53.02,55.4,24.88,55.43,55.42v21.78c-.01,8.33-1.94,16.7-5.58,24.21l-31.04,63.87h35.87c17.36-.06,33.19-9.96,40.84-25.55l41-84.35c3-6.19,4.56-12.98,4.57-19.86v-21.76C425.63,110.49,405.3,90.17,380.22,90.15Z',
+            },
+        };
+        return {
+            PLAIN: 1,
+            SUPER: 2,
+            LEVELS: [{ n: 1, label: 'Like' }, { n: 2, label: 'Super like' }],
+            icon: (n) => {
+                const i = ICONS[n >= 2 ? 2 : 1];
+                return `<svg class="like-ico" viewBox="${i.box}" width="${i.width}" height="1em" aria-hidden="true">`
+                    + `<path class="line" d="${i.line}"/><path class="solid" d="${i.solid}"/></svg>`;
+            },
+        };
+    })();
 
     /* ---------- State ---------- */
     let queue = [];        // copy of the rows playback started from; survives page swaps
@@ -127,7 +161,7 @@ window.MusicPlayer = window.MusicPlayer || (() => {
     /* ---------- Queue playback (library rows) ---------- */
     function setQueue(rows) {
         queue = rows.map((r) => ({ ...r }));
-        if (currentRow()) refreshStars();
+        if (currentRow()) refreshLikes();
     }
 
     function play(v, fromAdvance = false) {
@@ -143,7 +177,7 @@ window.MusicPlayer = window.MusicPlayer || (() => {
         $('player-title').textContent = row ? row.ti : '';
         $('player-sub').textContent = row ? [row.a, row.al, row.y].filter(Boolean).join(' · ') : '';
         resetScrub();
-        refreshStars();
+        refreshLikes();
         if (ready) yt.loadVideoById(v);
         else { wantedVideo = v; loadYtApi(); }
         emit('music:trackchange', { v });
@@ -183,9 +217,9 @@ window.MusicPlayer = window.MusicPlayer || (() => {
         else if (yt && ready) yt.stopVideo();
     }
 
-    /** A favourite from what is on screen: three stars, else two, else none. */
+    /** A favourite from what is on screen: a super like, else a like, else none. */
     function rescue(rows) {
-        for (const floor of [3, 2]) {
+        for (const floor of [LIKE.SUPER, LIKE.PLAIN]) {
             const liked = rows.filter((r) => (r.rt || 0) >= floor && r.v !== videoId);
             if (liked.length) return liked[Math.floor(Math.random() * liked.length)];
         }
@@ -201,43 +235,43 @@ window.MusicPlayer = window.MusicPlayer || (() => {
         $('player-art').classList.add('hidden'); // show the video itself
         $('player-title').textContent = name || '';
         $('player-sub').textContent = '';
-        refreshStars(); // clears stars + hides tempo/go-to (no queue row in list mode)
+        refreshLikes(); // clears the likes + hides tempo/go-to (no queue row in list mode)
         resetScrub();
         if (ready) yt.loadPlaylist({ list: id, listType: 'playlist' });
         else { wantedList = id; loadYtApi(); }
         emit('music:trackchange', { v: null });
     }
 
-    /* ---------- Ratings (docked-player stars) ---------- */
-    function starsHtml(r) {
-        let out = '';
-        for (let n = 1; n <= 3; n++) {
-            const on = (r.rt || 0) >= n;
-            out += `<button type="button" class="star${on ? ' on' : ''}" data-act="rate" data-n="${n}" title="${n} ★"><svg class="star-ico" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>`;
-        }
-        return out;
+    /* ---------- Likes (docked-player buttons) ---------- */
+    function likesHtml(r) {
+        const lvl = r.rt || 0;
+        return LIKE.LEVELS.map(({ n, label }) =>
+            `<button type="button" class="like${lvl === n ? ' on' : ''}" data-act="rate" data-n="${n}" title="${label}" aria-pressed="${lvl === n}">${LIKE.icon(n)}</button>`
+        ).join('');
     }
 
-    function refreshStars() {
+    function refreshLikes() {
         const row = currentRow();
-        $('player-stars').innerHTML = row ? starsHtml(row) : '';
+        $('player-likes').innerHTML = row ? likesHtml(row) : '';
         refreshTempo();
     }
 
     function rate(row, n) {
-        // Click the same star that's already the max → clear the rating.
+        // Press the level that is already set → take the like away. An older
+        // desktop app still thinking in stars sends 3; treat that as a super like.
+        n = Math.min(Math.max(+n || 0, 0), LIKE.SUPER);
         const next = (row.rt || 0) === n ? 0 : n;
         return api(`${VIDEOS}/${row.vid}/rate`, 'POST', { rating: next }).then((d) => {
             const rt = d.rating || 0;
             const q = queue.find((r) => r.v === row.v);
             if (q) q.rt = rt;
-            if (videoId === row.v) refreshStars();
+            if (videoId === row.v) refreshLikes();
             emit('music:rated', { v: row.v, rt });
             return rt;
         });
     }
 
-    $('player-stars').addEventListener('click', (e) => {
+    $('player-likes').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-act="rate"]');
         const row = currentRow();
         if (btn && row) rate(row, +btn.dataset.n).catch(() => {});
@@ -496,6 +530,7 @@ window.MusicPlayer = window.MusicPlayer || (() => {
 
     return {
         setQueue, play, playAll, playList, rate, advance, setShuffle, visit, snapshot,
+        LIKE, likesHtml,   // so the library table draws exactly the same buttons
         toggleShuffle: () => setShuffle(!shuffle),
         get videoId() { return videoId; },
         get shuffle() { return shuffle; },

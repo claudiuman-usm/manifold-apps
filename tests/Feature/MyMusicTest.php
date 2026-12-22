@@ -405,19 +405,65 @@ class MyMusicTest extends TestCase
         $this->assertSame(2, \App\Modules\MyMusic\Models\Play::where('video_id', 'pv1')->count());
     }
 
-    public function test_rating_sets_and_clears(): void
+    public function test_like_sets_and_clears(): void
     {
         $this->connect();
         $video = Video::create(['video_id' => 'rv1', 'raw_title' => 'x - y', 'fetched_at' => now()]);
 
-        $this->actingAs($this->user)->postJson(route('music.videos.rate', $video), ['rating' => 3])
-            ->assertOk()->assertJson(['rating' => 3]);
-        $this->assertSame(3, $video->fresh()->rating);
+        $this->actingAs($this->user)->postJson(route('music.videos.rate', $video), ['rating' => 2])
+            ->assertOk()->assertJson(['rating' => 2]);
+        $this->assertSame(2, $video->fresh()->rating);
 
-        // Rating 0 clears it.
+        $this->actingAs($this->user)->postJson(route('music.videos.rate', $video), ['rating' => 1])
+            ->assertOk()->assertJson(['rating' => 1]);
+
+        // Level 0 takes the like away.
         $this->actingAs($this->user)->postJson(route('music.videos.rate', $video), ['rating' => 0])
             ->assertJson(['rating' => null]);
         $this->assertNull($video->fresh()->rating);
+    }
+
+    public function test_the_old_third_star_is_no_longer_accepted(): void
+    {
+        $this->connect();
+        $video = Video::create(['video_id' => 'rv2', 'raw_title' => 'x - y', 'fetched_at' => now()]);
+
+        // Validation failures leave the module's routes as a redirect, not a 422
+        // (only api/* renders JSON errors) — what matters is that nothing is stored.
+        $this->actingAs($this->user)->postJson(route('music.videos.rate', $video), ['rating' => 3])
+            ->assertStatus(302);
+        $this->assertNull($video->fresh()->rating);
+    }
+
+    public function test_three_stars_collapse_into_two_like_levels(): void
+    {
+        foreach ([1, 2, 3] as $stars) {
+            Video::create(['video_id' => "s$stars", 'raw_title' => 'x - y', 'fetched_at' => now(), 'rating' => $stars]);
+        }
+        Video::create(['video_id' => 'none', 'raw_title' => 'x - y', 'fetched_at' => now()]);
+
+        (require base_path('app/Modules/MyMusic/Database/Migrations/2026_12_15_000001_collapse_ratings_to_likes.php'))->up();
+
+        $this->assertSame(1, Video::where('video_id', 's1')->value('rating'), 'one star becomes a like');
+        $this->assertSame(1, Video::where('video_id', 's2')->value('rating'), 'two stars become a like');
+        $this->assertSame(2, Video::where('video_id', 's3')->value('rating'), 'three stars become a super like');
+        $this->assertNull(Video::where('video_id', 'none')->value('rating'));
+    }
+
+    public function test_saved_playlist_filters_follow_the_new_levels(): void
+    {
+        foreach (['3' => 'a', '2' => 'b', '1' => 'c', '' => 'd'] as $rate => $name) {
+            Playlist::create(['name' => $name, 'filter_json' => ['rate' => (string) $rate, 'q' => 'x']]);
+        }
+
+        (require base_path('app/Modules/MyMusic/Database/Migrations/2026_12_15_000001_collapse_ratings_to_likes.php'))->up();
+
+        $rate = fn (string $name) => Playlist::where('name', $name)->first()->filter_json['rate'];
+        $this->assertSame('2', $rate('a'), 'three stars narrow to super likes');
+        $this->assertSame('rated', $rate('b'), 'two stars and up means liked at all');
+        $this->assertSame('rated', $rate('c'), 'one star and up means liked at all');
+        $this->assertSame('', $rate('d'), 'an unset level is left alone');
+        $this->assertSame('x', Playlist::where('name', 'a')->first()->filter_json['q'], 'the rest of the filter survives');
     }
 
     public function test_stats_page_renders(): void

@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 The displayed version lives in `config/app.php` (`version`) and is shown in the app footer.
 
+## [1.18.0] - 2026-12-22
+
+### Changed
+- **My Music: three stars become two likes.** One thumbs-up is a *like*, two
+  are a *super like* — no middle rung to agonise over. The hands are custom
+  icons: an outline at rest, solid on hover and when set. Everything that was
+  three stars is now a super like; one and two stars both become a like
+  (`2026_12_15_000001_collapse_ratings_to_likes`, **needs migrating**).
+  The buttons change everywhere they appeared: the library table, the docked
+  player, the stats lists, the library filter and the Mac app — miniplayer,
+  Playback menu and Dock menu.
+- The **library filter** now picks a level exactly rather than "this level and
+  up": *Liked* covers both, *Likes* and *Super likes* each stand alone.
+- The **skip rescue** (two nexts in a row while shuffling) reaches for a super
+  like first, then a like — what it used to do with three stars, then two.
+- **Lost favourites** on the stats page now means super likes only.
+- The rate endpoint accepts 0–2; the player clamps anything higher, so a Mac
+  app still thinking in stars sends a super like instead of being rejected.
+- A **saved playlist** keeps the filter that built it, so the migration rewrites
+  those too: ★★★ becomes *Super likes*, ★★+ and ★+ become *Liked*.
+
+### Mac app 1.7.0
+- The miniplayer's three stars are the same two like buttons, and the **Rating**
+  submenu is now **Like** (Like / Super like / No like).
+- Needs the web app deployed and migrated first: an updated app talking to the
+  old site would send like levels the old site reads as star counts.
+
 ## [1.17.0] - 2026-12-06
 
 ### Added

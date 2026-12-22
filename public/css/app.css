@@ -770,8 +770,8 @@ body.player-open .content { padding-bottom: 240px; }
 .player-title { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .player-sub { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .player-meta { display: flex; align-items: center; gap: 14px; margin: 4px 0 2px; }
-.player-stars { display: flex; align-items: center; }
-.player-stars .star { font-size: 1.2rem; padding: 0 3px 0 0; }
+.player-likes { display: flex; align-items: center; gap: 2px; }
+.player-likes .like { font-size: 1.2rem; padding: 0 3px 0 0; }
 .player-tempo { display: flex; align-items: center; gap: 6px; }
 .player-tempo button {
     border: 1px solid var(--text-3); background: none; cursor: pointer;
@@ -971,15 +971,23 @@ body.player-open .music-side { max-height: none; }
 }
 .seek::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: var(--accent); border: 0; }
 
-/* ---- My Music: rating stars + plays column ---- */
-.cell-stars { white-space: nowrap; }
-.star { border: 0; background: none; cursor: pointer; padding: 0 1px; font-size: 1rem; line-height: 1; color: var(--text-3); transition: color .15s, transform .15s; }
-.star.on { color: #f5b53d; }
-.star:hover { color: #f5b53d; transform: scale(1.2); }
-/* Rounded, friendly star glyph (table, docked player and stats lists). */
-.star-ico { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.star.on .star-ico, .star-ico.filled { fill: currentColor; }
-th.cell-stars { cursor: pointer; }
+/* ---- My Music: like / super like + plays column ---- */
+.cell-likes { white-space: nowrap; }
+.like { border: 0; background: none; cursor: pointer; padding: 0 2px; font-size: 1rem; line-height: 1; color: var(--text-2); transition: color .15s, transform .15s; }
+.like.on { color: var(--accent-solid); }
+/* One hand is a like, two are a super like (table, docked player, stats):
+   an outline at rest, solid on hover and when set. */
+.like-ico { display: block; fill: currentColor; }
+.like .solid, .like.on .line { display: none; }
+.like.on .solid { display: inline; }
+/* Only where there is a pointer: on a touchscreen the hover sticks after the
+   tap, and a like just taken away would still look set. */
+@media (hover: hover) {
+    .like:hover { color: var(--accent-solid); transform: scale(1.18); }
+    .like:hover .line { display: none; }
+    .like:hover .solid { display: inline; }
+}
+th.cell-likes { cursor: pointer; }
 .col-plays { min-width: 2.5em; }
 @container (max-width: 900px) { .music-table .col-plays { display: none; } }
 
@@ -998,5 +1006,5 @@ th.cell-stars { cursor: pointer; }
 .track-title { font-weight: 600; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .track-artist { font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .track-metric { flex: none; font-size: .82rem; }
-.stars-static { color: #f5b53d; display: inline-flex; align-items: center; gap: 3px; }
+.likes-static { color: var(--accent-solid); display: inline-flex; align-items: center; }
 .ai-out { margin-top: 14px; padding: 14px 16px; border-radius: var(--r-el); background: var(--accent-soft); white-space: pre-wrap; line-height: 1.55; font-size: .92rem; }

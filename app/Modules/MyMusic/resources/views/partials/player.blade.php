@@ -10,7 +10,7 @@
         <div class="player-title" id="player-title"></div>
         <div class="player-sub muted" id="player-sub"></div>
         <div class="player-meta">
-            <div class="player-stars" id="player-stars"></div>
+            <div class="player-likes" id="player-likes" role="group" aria-label="Like"></div>
             <div class="player-tempo hidden" id="player-tempo">
                 <button type="button" data-tempo="slow" title="{{ __('music::messages.player.tempo_slow') }}">{{ __('music::messages.player.slow') }}</button>
                 <button type="button" data-tempo="fast" title="{{ __('music::messages.player.tempo_fast') }}">{{ __('music::messages.player.fast') }}</button>

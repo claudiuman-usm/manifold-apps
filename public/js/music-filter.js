@@ -17,10 +17,12 @@ window.MusicFilter = (() => {
             if (s.status && r.s !== s.status) return false;
             if (s.rate) {
                 const rt = r.rt || 0;
+                // 1 = like, 2 = super like, and each picks out just that level:
+                // "rated" already covers "liked at all".
                 if (s.rate === 'rated' && rt === 0) return false;
                 else if (s.rate === 'unrated' && rt > 0) return false;
                 else if (s.rate === 'unplayed' && (r.pc || 0) > 0) return false;
-                else if (/^[123]$/.test(s.rate) && rt < +s.rate) return false;
+                else if (/^[12]$/.test(s.rate) && rt !== +s.rate) return false;
             }
             if (s.tempo) {
                 if (s.tempo === 'none' ? r.tp : r.tp !== s.tempo) return false;

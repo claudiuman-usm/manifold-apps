@@ -82,10 +82,10 @@ class TrackController extends Controller
         return response()->json(['tempo' => $video->tempo]);
     }
 
-    /** Set / clear the 0–3 star rating (rating stored on the video, the stable per-row entity). */
+    /** Set / clear the like level — 0 none, 1 like, 2 super like (stored on the video, the stable per-row entity). */
     public function rate(Request $request, Video $video)
     {
-        $data = $request->validate(['rating' => ['nullable', 'integer', 'between:0,3']]);
+        $data = $request->validate(['rating' => ['nullable', 'integer', 'between:0,2']]);
         $rating = $data['rating'] ?? null;
         $video->update(['rating' => $rating === 0 ? null : $rating]);
 

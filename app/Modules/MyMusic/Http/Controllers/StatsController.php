@@ -10,8 +10,8 @@ use App\Modules\MyMusic\Support\TasteAnalyzer;
 
 /**
  * Listening statistics derived entirely from local data (no external cost):
- * play counts, ratings, genre families, decades — with a rediscovery slant
- * (top-rated but long-unplayed, never-played).
+ * play counts, likes, genre families, decades — with a rediscovery slant
+ * (super-liked but long-unplayed, never-played).
  */
 class StatsController extends Controller
 {
@@ -69,7 +69,7 @@ class StatsController extends Controller
 
         $mostPlayed = $music->sortByDesc('play_count')->take(10)->map($mapRow)->values();
 
-        // Rediscovery: highly rated but not played in a long while (or never).
+        // Rediscovery: super-liked but not played in a long while (or never).
         $lostFavorites = $music->filter(fn ($v) => ($v->rating ?? 0) >= 2)
             ->sortBy(fn ($v) => $v->last_played_at?->timestamp ?? 0)
             ->take(10)->map($mapRow)->values();

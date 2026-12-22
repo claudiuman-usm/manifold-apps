@@ -68,7 +68,7 @@ is shared by all three music pages and **survives navigation between them**:
 links marked `data-pjax` swap only the `#music-page` container in place, so the
 YouTube iframe is never reloaded and playback continues. The player owns the
 queue (a copy of the rows playback started from), transport + keyboard
-shortcuts, shuffle, the scrub bar, star rating of the current track, and play
+shortcuts, shuffle, the scrub bar, the like level of the current track, and play
 counting; page scripts talk to it via `window.MusicPlayer` and `music:*`
 document events. Page scripts re-run on every swap, so each starts by aborting
 the previous page's document-level listeners (`window.musicPageAbort`).
@@ -81,7 +81,7 @@ stops playback.
 a window of its own: menu-bar controls, notifications and an always-on-top
 miniplayer, playing through this very iframe. Two things here serve it:
 
-- `music-player.js` emits **`music:state`** (track, rating, tempo, playing,
+- `music-player.js` emits **`music:state`** (track, like level, tempo, playing,
   position, duration) and listens for **`music:command`**
   (`toggle｜next｜prev｜rate｜tempo｜seek｜play｜report`). That pair is the whole
   contract — the app reads no markup, so these two must keep working.
@@ -92,23 +92,26 @@ miniplayer, playing through this very iframe. Two things here serve it:
 
 ## Shuffle and the skip rescue
 
-While shuffling, two nexts in a row serve a song you rated instead of a random
-one (`rescue()` in `music-player.js`: three stars, else two, else carry on at
-random), and the count then resets. Only a next *you* pressed counts —
+While shuffling, two nexts in a row serve a song you liked instead of a random
+one (`rescue()` in `music-player.js`: a super like, else a like, else carry on
+at random), and the count then resets. Only a next *you* pressed counts —
 `advance(step, byUser)` is called with `byUser` from the player's own button,
 the right arrow and the desktop app's Next; a track ending, or one the player
 steps over because YouTube will not embed it, passes `false`. A track reaching
 its end, or one chosen by hand (`play(v)` without the internal `fromAdvance`
 flag), clears the count.
 
-## Play tracking, ratings & stats
+## Play tracking, likes & stats
 
 Playing a track past ~30s (or half of a short one) records a **play** — the
 docked player reads its own progress, so skips/previews don't inflate counts.
-Each row has a 3-star **rating** (stored on the video). The **Stats** page
+Each row carries a **like** (stored on the video as `rating`: 1 a like, 2 a
+super like, null none — one hand or two in the UI, outlined at rest and solid
+when set; the drawings live in `LIKE` in `music-player.js`, with copies in
+`partials/track-list.blade.php` and the Mac app's `mini.js`). The **Stats** page
 (`/music/stats`) derives everything locally (no external cost): top artists,
 genre families, decades, most/least-played, and rediscovery buckets
-(top-rated-but-unplayed "lost favourites"). An optional **AI taste analysis**
+(super-liked-but-unplayed "lost favourites"). An optional **AI taste analysis**
 button sends the stats to Claude (reuses `ANTHROPIC_API_KEY` from Receipts; set
 `MUSIC_AI_MODEL` to override) for a taste-profile narrative + tracks worth
 revisiting — hidden if no key is set.

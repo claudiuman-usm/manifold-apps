@@ -355,19 +355,19 @@ function transport() {
     ];
 }
 
-/** The library rates out of three stars, same as the web player. */
-function ratingMenu() {
+/** Two levels, same as the web player: 1 a like, 2 a super like. */
+function likeMenu() {
     return {
-        label: 'Rating',
+        label: 'Like',
         enabled: state.active && !!state.videoId,
-        submenu: [1, 2, 3].map((n) => ({
-            label: '★'.repeat(n),
+        submenu: [[1, 'Like'], [2, 'Super like']].map(([n, label]) => ({
+            label,
             type: 'checkbox',
             checked: state.rating === n,
             click: () => command('rate', n),
         })).concat([
             { type: 'separator' },
-            { label: 'No rating', type: 'checkbox', checked: !state.rating, click: () => command('rate', 0) },
+            { label: 'No like', type: 'checkbox', checked: !state.rating, click: () => command('rate', 0) },
         ]),
     };
 }
@@ -420,7 +420,7 @@ function buildAppMenu() {
             // is taken before the page sees the key, and the player already
             // uses Space and the arrows itself (unless you are typing).
             label: 'Playback',
-            submenu: [...transport(), { type: 'separator' }, ratingMenu(), tempoMenu()],
+            submenu: [...transport(), { type: 'separator' }, likeMenu(), tempoMenu()],
         },
         {
             label: 'Window',
@@ -501,7 +501,7 @@ function buildTray() {
         { type: 'separator' },
         ...transport(),
         { type: 'separator' },
-        ratingMenu(),
+        likeMenu(),
         tempoMenu(),
         { type: 'separator' },
         { label: miniVisible() ? 'Back to the library' : 'Switch to the miniplayer', accelerator: readSettings().hotkey, click: swap },
